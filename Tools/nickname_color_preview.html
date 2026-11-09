@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TMG Nickname Project Preview</title>
+    <link rel="stylesheet" href="../app/static/styles.css">
+    <style>
+        .preview-shell {
+            width: min(1320px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 24px 0 48px;
+        }
+
+        .preview-controls {
+            position: sticky;
+            top: 88px;
+            z-index: 15;
+            display: grid;
+            grid-template-columns: minmax(220px, 1fr) 170px 190px 190px 150px;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            background: rgba(9, 13, 26, 0.92);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+        }
+
+        .preview-field {
+            display: grid;
+            gap: 7px;
+            min-width: 0;
+        }
+
+        .preview-field label {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .preview-field input,
+        .preview-field select {
+            width: 100%;
+            min-height: 44px;
+            padding: 0 12px;
+            border: 1px solid rgba(121, 146, 255, 0.24);
+            border-radius: 14px;
+            background: linear-gradient(180deg, rgba(9, 16, 35, 0.96) 0%, rgba(7, 12, 26, 0.98) 100%);
+            color: #f5f8ff;
+            font-size: 14px;
+            font-weight: 800;
+            outline: none;
+            color-scheme: dark;
+        }
+
+        .preview-field input:focus,
+        .preview-field select:focus {
+            border-color: rgba(121, 146, 255, 0.58);
+            box-shadow: 0 0 0 4px rgba(92, 140, 255, 0.12);
+        }
+
+        .preview-palette-card {
+            margin: -4px 0 20px;
+            padding: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            background: linear-gradient(180deg, rgba(23, 31, 60, 0.96) 0%, rgba(16, 22, 44, 0.96) 100%);
+            box-shadow: var(--shadow);
+        }
+
+        .preview-palette-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 14px;
+        }
+
+        .preview-palette-head h2 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .preview-active-color {
+            min-width: 160px;
+            color: var(--accent-soft);
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            text-align: right;
+            text-transform: uppercase;
+        }
+
+        .preview-color-groups {
+            display: grid;
+            gap: 16px;
+        }
+
+        .preview-color-group {
+            display: grid;
+            gap: 10px;
+        }
+
+        .preview-color-group h3 {
+            margin: 0;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .preview-color-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+            gap: 8px;
+        }
+
+        .preview-color-button {
+            --swatch-bg: #18b1ff;
+            display: grid;
+            grid-template-columns: 34px minmax(0, 1fr);
+            align-items: center;
+            gap: 9px;
+            min-height: 50px;
+            padding: 8px 10px;
+            border: 1px solid rgba(121, 146, 255, 0.18);
+            border-radius: 12px;
+            background: rgba(9, 16, 35, 0.78);
+            color: var(--text);
+            text-align: left;
+        }
+
+        .preview-color-button:hover,
+        .preview-color-button.is-active {
+            border-color: rgba(121, 200, 255, 0.64);
+            background: rgba(22, 35, 68, 0.92);
+        }
+
+        .preview-color-button.is-active {
+            box-shadow: inset 0 0 0 1px rgba(121, 200, 255, 0.18), 0 0 20px rgba(92, 140, 255, 0.18);
+        }
+
+        .preview-color-swatch {
+            width: 34px;
+            height: 34px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 9px;
+            background: var(--swatch-bg);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 0 16px rgba(121, 200, 255, 0.12);
+        }
+
+        .preview-color-button strong,
+        .preview-color-button span {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .preview-color-button strong {
+            font-size: 13px;
+            line-height: 1.1;
+        }
+
+        .preview-color-button span {
+            margin-top: 3px;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.1;
+        }
+
+        .preview-section-label {
+            margin: 0 0 12px;
+            color: var(--accent-soft);
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .preview-stack {
+            display: grid;
+            gap: 24px;
+        }
+
+        .preview-note {
+            margin: 0 0 18px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.45;
+        }
+
+        .preview-page-title {
+            margin-bottom: 20px;
+        }
+
+        .preview-page-title h1 {
+            margin-bottom: 8px;
+        }
+
+        .preview-page-title p {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .preview-controls-card {
+            margin-bottom: 20px;
+        }
+
+        .preview-effects-warning {
+            margin: 0 0 18px;
+            padding: 13px 15px;
+            border: 1px solid rgba(255, 211, 95, 0.22);
+            border-radius: 14px;
+            background: rgba(255, 211, 95, 0.08);
+            color: #ffe7a0;
+            font-size: 14px;
+            line-height: 1.45;
+        }
+
+        .preview-name-effect,
+        .profile-player-name.preview-name-effect,
+        .league-player-name.preview-name-effect,
+        .sc2-player-name.preview-name-effect {
+            --preview-effect-bg: linear-gradient(90deg, #18b1ff, #18b1ff);
+            background: var(--preview-effect-bg);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent !important;
+            -webkit-text-fill-color: transparent;
+            text-shadow: none !important;
+            filter: none !important;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: geometricPrecision;
+        }
+
+        .profile-header-card.preview-profile-card {
+            --profile-header-bg: url("../app/static/art/profile-banners/profile_back_terran.webp");
+            --profile-header-bg-position: center center;
+        }
+
+        .preview-leaderboard-shell {
+            max-width: 100%;
+        }
+
+        .preview-league-content {
+            display: grid;
+            gap: 18px;
+        }
+
+        .preview-league-content .league-section-card {
+            padding: 24px;
+        }
+
+        .league-standings-table .league-player-name {
+            max-width: 260px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 980px) {
+            .preview-controls {
+                position: static;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 640px) {
+            .preview-shell {
+                width: min(100% - 20px, 720px);
+                padding-top: 14px;
+            }
+
+            .preview-controls {
+                grid-template-columns: 1fr;
+            }
+
+            .preview-palette-head {
+                display: grid;
+            }
+
+            .preview-active-color {
+                min-width: 0;
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="logo" href="#">TMG Stats</a>
+            <nav class="nav" aria-label="Preview sections">
+                <a class="is-active" href="#profile-preview">Profile</a>
+                <a href="#leaderboard-preview">Leaderboard</a>
+                <a href="#league-preview">League</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="preview-shell">
+        <div class="preview-page-title">
+            <span class="eyebrow">Project nickname preview</span>
+            <h1>Real site output</h1>
+            <p>This page uses the same CSS classes as player profile, leaderboard and league results.</p>
+        </div>
+
+        <section class="preview-controls" aria-label="Preview controls">
+            <div class="preview-field">
+                <label for="nicknameInput">Nickname</label>
+                <input id="nicknameInput" type="text" value="ArchonPrime" maxlength="32" autocomplete="off">
+            </div>
+            <div class="preview-field">
+                <label for="raceSelect">Race</label>
+                <select id="raceSelect">
+                    <option value="terran">Terran</option>
+                    <option value="protoss">Protoss</option>
+                    <option value="zerg">Zerg</option>
+                    <option value="neutral">Neutral</option>
+                </select>
+            </div>
+            <div class="preview-field">
+                <label for="colorSelect">Color</label>
+                <select id="colorSelect"></select>
+            </div>
+            <div class="preview-field">
+                <label for="viewMode">Render mode</label>
+                <select id="viewMode">
+                    <option value="effect" selected>Proposed exact display</option>
+                    <option value="project">Current site exact</option>
+                </select>
+            </div>
+            <div class="preview-field">
+                <label for="supporterSelect">Badge</label>
+                <select id="supporterSelect">
+                    <option value="yes">Supporter</option>
+                    <option value="no">No badge</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="preview-palette-card" aria-labelledby="paletteTitle">
+            <div class="preview-palette-head">
+                <div>
+                    <h2 id="paletteTitle">Colors Colors Colors</h2>
+                    <p class="preview-note">Click a color to apply it to the real profile, leaderboard and league output below.</p>
+                </div>
+                <div class="preview-active-color" id="activeColorLabel">Default</div>
+            </div>
+            <div class="preview-color-groups" id="colorGroups"></div>
+        </section>
+
+        <p class="preview-effects-warning" id="effectWarning">
+            Proposed exact display is context-aware: full effects on the profile name, toned-down effects in league cards, and readable solid fallbacks in leaderboard/table rows. Current site exact shows today's production behavior.
+        </p>
+
+        <div class="preview-stack">
+            <section id="profile-preview" aria-labelledby="profile-title">
+                <p class="preview-section-label">player_profile.html</p>
+                <div class="container profile-container" style="width: 100%;">
+                    <div class="profile-header-card profile-header-card-terran profile-header-card-custom preview-profile-card" id="profileCard">
+                        <div class="profile-header-top">
+                            <a class="button button-secondary profile-back-button" href="#">Back to leaderboard</a>
+                            <button type="button" class="button button-secondary profile-h2h-open-button">League matchup</button>
+                        </div>
+
+                        <div class="profile-header-main">
+                            <div class="profile-identity">
+                                <div class="profile-identity-line">
+                                    <img class="country-flag-image profile-flag" src="../app/static/Flags/us.svg" alt="">
+                                    <img class="profile-race-icon" data-race-icon src="../app/static/Race/terran.svg" alt="Terran icon">
+                                    <h1 class="profile-player-name is-custom-name-color" data-name-role="profile" data-name-surface="full" style="--player-name-color: #18B1FF; color: #18B1FF">ArchonPrime</h1>
+                                    <img class="supporter-inline-badge profile-supporter-badge" data-supporter src="../app/static/art/supporter-badges/supporter-planet.svg" alt="" title="TMG Stats Supporter">
+                                </div>
+                                <p class="profile-subtitle">
+                                    Rank #14
+                                    - US
+                                    - <span data-race-label>Terran</span>
+                                </p>
+                            </div>
+
+                            <div class="profile-elo-card profile-elo-card-scope-terran" id="eloCard">
+                                <span class="profile-elo-label">Current ELO</span>
+                                <strong class="profile-elo-value profile-elo-value-terran" id="eloValue">1960</strong>
+                                <span class="profile-elo-scope" id="eloScope">Terran ELO</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="leaderboard-preview" aria-labelledby="leaderboard-title">
+                <p class="preview-section-label">leaderboard output</p>
+                <div class="leaderboard-shell leaderboard-shell-polished preview-leaderboard-shell">
+                    <div class="leaderboard-table-wrap polished-table-wrap leaderboard-table-wrap-vertical">
+                        <table class="leaderboard-table leaderboard-table-sc2 leaderboard-table-polished leaderboard-table-tight">
+                            <colgroup>
+                                <col class="col-rank">
+                                <col class="col-elo">
+                                <col class="col-player">
+                                <col class="col-games-all">
+                                <col class="col-winrate">
+                                <col class="col-wins">
+                                <col class="col-losses">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th class="col-rank">Rank</th>
+                                    <th class="col-elo">ELO</th>
+                                    <th class="col-player">Player</th>
+                                    <th class="col-games-all">Games</th>
+                                    <th class="col-winrate">Winrate</th>
+                                    <th class="col-wins col-divider-left">Wins</th>
+                                    <th class="col-losses">Losses</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="leaderboard-row-link" tabindex="0" aria-label="Open ArchonPrime profile">
+                                    <td class="value-rank">14</td>
+                                    <td class="value-elo">1960</td>
+                                    <td class="value-player">
+                                        <a class="player-profile-link" href="#">
+                                            <div class="sc2-player-inline polished-player-inline">
+                                                <img class="country-flag-image player-flag" src="../app/static/Flags/us.svg" alt="">
+                                                <img class="race-inline-icon" data-race-icon src="../app/static/Race/terran.svg" alt="Terran icon" title="Terran ELO">
+                                                <span class="player-name-stack">
+                                                    <span class="player-name sc2-player-name" data-name-role="leaderboard" data-name-surface="tiny">ArchonPrime</span>
+                                                </span>
+                                                <img class="supporter-inline-badge" data-supporter src="../app/static/art/supporter-badges/supporter-planet.svg" alt="" title="TMG Stats Supporter">
+                                            </div>
+                                        </a>
+                                    </td>
+                                    <td class="value-games-all">184</td>
+                                    <td class="value-winrate">61.4%</td>
+                                    <td class="value-wins col-divider-left">113</td>
+                                    <td class="value-losses">71</td>
+                                </tr>
+                                <tr class="leaderboard-row-link" tabindex="0" aria-label="Open rival profile">
+                                    <td class="value-rank">15</td>
+                                    <td class="value-elo">1938</td>
+                                    <td class="value-player">
+                                        <a class="player-profile-link" href="#">
+                                            <div class="sc2-player-inline polished-player-inline">
+                                                <img class="country-flag-image player-flag" src="../app/static/Flags/pl.svg" alt="">
+                                                <img class="race-inline-icon" src="../app/static/Race/protoss.svg" alt="Protoss icon" title="Protoss ELO">
+                                                <span class="player-name-stack">
+                                                    <span class="player-name sc2-player-name">SargasRival</span>
+                                                </span>
+                                            </div>
+                                        </a>
+                                    </td>
+                                    <td class="value-games-all">122</td>
+                                    <td class="value-winrate">58.2%</td>
+                                    <td class="value-wins col-divider-left">71</td>
+                                    <td class="value-losses">51</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="league-preview" aria-labelledby="league-title">
+                <p class="preview-section-label">league_results.html</p>
+                <div class="league-results-page" style="width: 100%;">
+                    <div class="league-results-content preview-league-content">
+                        <article class="league-section-card">
+                            <div class="league-section-head">
+                                <div>
+                                    <div class="league-kicker">Current league</div>
+                                    <h2>Preview Season</h2>
+                                    <p class="league-date-range">Nickname color check</p>
+                                </div>
+                                <div class="league-summary-meta">
+                                    <span class="league-meta-pill">24 ranked matches</span>
+                                    <span class="league-meta-pill">8 players</span>
+                                </div>
+                            </div>
+
+                            <div class="league-hero-grid">
+                                <article class="league-hero-card league-hero-card-best">
+                                    <span class="league-hero-label">Best overall</span>
+                                    <a class="league-player-link" href="#">
+                                        <span class="league-player-identity league-player-identity-featured">
+                                            <img class="country-flag-image player-flag" src="../app/static/Flags/us.svg" alt="">
+                                            <span class="league-player-race race-accent-terran" data-league-race-wrap>
+                                                <img class="race-inline-icon" data-race-icon src="../app/static/Race/terran.svg" alt="Terran icon"><span data-race-label>Terran</span>
+                                            </span>
+                                            <span class="league-player-name is-custom-name-color" data-name-role="league" data-name-surface="compact" style="--player-name-color: #18B1FF; color: #18B1FF">ArchonPrime</span>
+                                            <img class="supporter-inline-badge" data-supporter src="../app/static/art/supporter-badges/supporter-planet.svg" alt="" title="TMG Stats Supporter">
+                                        </span>
+                                    </a>
+                                    <div class="league-hero-meta">42 pts - 14-5 - 73.7%</div>
+                                </article>
+
+                                <article class="league-hero-card league-hero-card-active">
+                                    <span class="league-hero-label">Most active</span>
+                                    <a class="league-player-link" href="#">
+                                        <span class="league-player-identity league-player-identity-featured">
+                                            <img class="country-flag-image player-flag" src="../app/static/Flags/pl.svg" alt="">
+                                            <span class="league-player-race race-accent-protoss">
+                                                <img class="race-inline-icon" src="../app/static/Race/protoss.svg" alt="Protoss icon"><span>Protoss</span>
+                                            </span>
+                                            <span class="league-player-name">SargasRival</span>
+                                        </span>
+                                    </a>
+                                    <div class="league-hero-meta">19 matches - 10-9</div>
+                                </article>
+                            </div>
+
+                            <div class="league-race-grid">
+                                <article class="league-race-card league-race-card-terran" id="raceCard">
+                                    <div class="league-race-head">
+                                        <span class="league-race-label race-accent-terran" data-race-label>Terran</span>
+                                        <span class="league-race-image-badge league-race-image-badge-contender-terran" title="Contender Terran" aria-label="Contender Terran"></span>
+                                    </div>
+                                    <a class="league-player-link" href="#">
+                                        <span class="league-player-identity league-player-identity-featured">
+                                            <img class="country-flag-image player-flag" src="../app/static/Flags/us.svg" alt="">
+                                            <span class="league-player-race race-accent-terran" data-league-race-wrap>
+                                                <img class="race-inline-icon" data-race-icon src="../app/static/Race/terran.svg" alt="Terran icon"><span data-race-label>Terran</span>
+                                            </span>
+                                            <span class="league-player-name is-custom-name-color" data-name-role="league" data-name-surface="compact" style="--player-name-color: #18B1FF; color: #18B1FF">ArchonPrime</span>
+                                        </span>
+                                    </a>
+                                    <div class="league-race-meta">42 pts - 14-5 - 73.7%</div>
+                                </article>
+                            </div>
+
+                            <div class="league-standings-card league-standings-card-leaderboard">
+                                <div class="league-standings-head"><h3>Top players</h3></div>
+                                <div class="leaderboard-table-wrap polished-table-wrap league-table-wrap">
+                                    <table class="leaderboard-table leaderboard-table-sc2 leaderboard-table-polished leaderboard-table-tight league-standings-table">
+                                        <colgroup>
+                                            <col class="col-rank">
+                                            <col class="col-player">
+                                            <col class="col-games-all">
+                                            <col class="col-wins">
+                                            <col class="col-losses">
+                                            <col class="col-winrate">
+                                            <col class="col-elo">
+                                        </colgroup>
+                                        <thead>
+                                            <tr>
+                                                <th class="col-rank">Rank</th>
+                                                <th class="col-player">Player</th>
+                                                <th class="col-games-all">Points</th>
+                                                <th class="col-wins">Matches</th>
+                                                <th class="col-losses">Record</th>
+                                                <th class="col-winrate">Winrate</th>
+                                                <th class="col-elo">ELO</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr class="leaderboard-row-link" tabindex="0" aria-label="Open ArchonPrime profile">
+                                                <td class="value-rank">1</td>
+                                                <td class="value-player">
+                                                    <a class="player-profile-link" href="#">
+                                                        <div class="sc2-player-inline polished-player-inline">
+                                                            <span class="league-player-identity league-player-identity-table">
+                                                                <img class="country-flag-image player-flag" src="../app/static/Flags/us.svg" alt="">
+                                                                <span class="league-player-race race-accent-terran" data-league-race-wrap>
+                                                                    <img class="race-inline-icon" data-race-icon src="../app/static/Race/terran.svg" alt="Terran icon"><span data-race-label>Terran</span>
+                                                                </span>
+                                                                <span class="league-player-name is-custom-name-color" data-name-role="league" data-name-surface="tiny" style="--player-name-color: #18B1FF; color: #18B1FF">ArchonPrime</span>
+                                                                <img class="supporter-inline-badge" data-supporter src="../app/static/art/supporter-badges/supporter-planet.svg" alt="" title="TMG Stats Supporter">
+                                                            </span>
+                                                        </div>
+                                                    </a>
+                                                </td>
+                                                <td class="value-wins">42</td>
+                                                <td class="value-games-all">19</td>
+                                                <td class="value-losses">14-5</td>
+                                                <td class="value-winrate">73.7%</td>
+                                                <td class="value-elo">1960</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const colors = [
+            { name: "Default", group: "Current project", type: "hex", value: "#18B1FF" },
+
+            { name: "Light Gray", group: "Base colors", type: "hex", value: "#DDE2EA" },
+            { name: "Black", group: "Base colors", type: "hex", value: "#343842" },
+            { name: "Tan", group: "Base colors", type: "hex", value: "#B7AE82" },
+            { name: "Spring", group: "Base colors", type: "hex", value: "#DDF271" },
+            { name: "Lime", group: "Base colors", type: "hex", value: "#9CF08D" },
+            { name: "Forest", group: "Base colors", type: "hex", value: "#5E8F68" },
+            { name: "Teal", group: "Base colors", type: "hex", value: "#22DCE9" },
+            { name: "Petrol", group: "Base colors", type: "hex", value: "#6AAFAE" },
+            { name: "Lavender", group: "Base colors", type: "hex", value: "#9D8CFF" },
+            { name: "Rose", group: "Base colors", type: "hex", value: "#D89ACA" },
+            { name: "Blood Red", group: "Base colors", type: "hex", value: "#B00028" },
+            { name: "Emerald", group: "Base colors", type: "hex", value: "#0AA84D" },
+
+            {
+                name: "Chrome",
+                group: "Special colors",
+                type: "effect",
+                value: "#9FB2C4",
+                tiny: "#DDE6EF",
+                effect: "linear-gradient(90deg, #3F4B57 0%, #EEF7FF 18%, #6D7E91 34%, #D8E7F6 48%, #26313D 66%, #AEC2D3 84%, #485360 100%)",
+                shadow: "0 1px 0 rgba(255,255,255,0.44), 0 0 16px rgba(178,205,230,0.24)"
+            },
+            {
+                name: "Sunset",
+                group: "Special colors",
+                type: "effect",
+                value: "#F15A8A",
+                tiny: "#FF8A62",
+                effect: "linear-gradient(90deg, #7A45FF 0%, #F23BAE 26%, #FF7A2F 52%, #FFD35F 78%, #F23BAE 100%)",
+                shadow: "0 0 14px rgba(242,59,174,0.36), 0 0 22px rgba(255,122,47,0.2)"
+            },
+            {
+                name: "Gold",
+                group: "Special colors",
+                type: "effect",
+                value: "#D8A51F",
+                tiny: "#FFD35F",
+                effect: "linear-gradient(90deg, #7A4C00 0%, #FFD362 18%, #FFF2B0 32%, #C78611 54%, #FFE28A 70%, #684100 100%)",
+                shadow: "0 1px 0 rgba(255,246,190,0.45), 0 0 14px rgba(216,165,31,0.28)"
+            },
+            {
+                name: "Rainbow",
+                group: "Special colors",
+                type: "effect",
+                value: "#69D6FF",
+                tiny: "#69D6FF",
+                effect: "linear-gradient(90deg, #FF2B2B 0%, #FF9B22 17%, #FFE94D 34%, #25D560 50%, #22DCE9 66%, #334DDF 82%, #E234FF 100%)",
+                shadow: "0 0 14px rgba(105,214,255,0.34), 0 0 18px rgba(226,52,255,0.2)"
+            },
+            {
+                name: "Aetheral",
+                group: "Special colors",
+                type: "effect",
+                value: "#7E9DFF",
+                tiny: "#BBD0FF",
+                effect: "linear-gradient(90deg, rgba(126,157,255,0.38) 0%, #E8F0FF 36%, #7E9DFF 66%, rgba(126,157,255,0.42) 100%)",
+                shadow: "0 0 10px rgba(126,157,255,0.55), 0 0 24px rgba(126,157,255,0.24)"
+            },
+
+            { name: "Split Red", group: "Split colors", type: "effect", value: "#F23B45", effect: "linear-gradient(105deg, #DDE2EA 0 36%, #343842 37% 49%, #F23B45 50% 100%)", shadow: "0 0 12px rgba(242,59,69,0.28)" },
+            { name: "Split Spring", group: "Split colors", type: "effect", value: "#DDF271", effect: "linear-gradient(105deg, #DDE2EA 0 36%, #343842 37% 49%, #DDF271 50% 100%)", shadow: "0 0 12px rgba(221,242,113,0.24)" },
+            { name: "Split Lime", group: "Split colors", type: "effect", value: "#9CF08D", effect: "linear-gradient(105deg, #DDE2EA 0 36%, #343842 37% 49%, #9CF08D 50% 100%)", shadow: "0 0 12px rgba(156,240,141,0.24)" },
+            { name: "Split Turquoise", group: "Split colors", type: "effect", value: "#1FD0AF", effect: "linear-gradient(105deg, #DDE2EA 0 36%, #343842 37% 49%, #1FD0AF 50% 100%)", shadow: "0 0 12px rgba(31,208,175,0.26)" },
+            { name: "Split Teal", group: "Split colors", type: "effect", value: "#22DCE9", effect: "linear-gradient(105deg, #DDE2EA 0 36%, #343842 37% 49%, #22DCE9 50% 100%)", shadow: "0 0 12px rgba(34,220,233,0.26)" },
+            { name: "Split Navy", group: "Split colors", type: "effect", value: "#0716C8", effect: "linear-gradient(105deg, #DDE2EA 0 36%, #343842 37% 49%, #0716C8 50% 100%)", shadow: "0 0 12px rgba(7,22,200,0.26)" },
+            { name: "Split Emerald", group: "Split colors", type: "effect", value: "#0AA84D", effect: "linear-gradient(105deg, #DDE2EA 0 36%, #343842 37% 49%, #0AA84D 50% 100%)", shadow: "0 0 12px rgba(10,168,77,0.26)" },
+            { name: "Orca", group: "Split colors", type: "effect", value: "#DDE2EA", effect: "linear-gradient(105deg, #F4F7FF 0 42%, #1F242C 43% 66%, #DDE2EA 67% 100%)", shadow: "0 1px 0 rgba(255,255,255,0.38), 0 0 12px rgba(221,226,234,0.18)" },
+            { name: "Split Purple", group: "Split colors", type: "effect", value: "#A10DCD", effect: "linear-gradient(105deg, #DDE2EA 0 36%, #343842 37% 49%, #A10DCD 50% 100%)", shadow: "0 0 12px rgba(161,13,205,0.26)" }
+        ];
+
+        const races = {
+            terran: {
+                label: "Terran",
+                icon: "../app/static/Race/terran.svg",
+                profileClass: "profile-header-card-terran",
+                bg: "url('../app/static/art/profile-banners/profile_back_terran.webp')",
+                eloClass: "profile-elo-card-scope-terran",
+                eloValueClass: "profile-elo-value-terran",
+                accent: "race-accent-terran",
+                raceCard: "league-race-card-terran",
+                badge: "league-race-image-badge-contender-terran"
+            },
+            protoss: {
+                label: "Protoss",
+                icon: "../app/static/Race/protoss.svg",
+                profileClass: "profile-header-card-protoss",
+                bg: "url('../app/static/art/profile-banners/profile_back_protoss.webp')",
+                eloClass: "profile-elo-card-scope-protoss",
+                eloValueClass: "profile-elo-value-protoss",
+                accent: "race-accent-protoss",
+                raceCard: "league-race-card-protoss",
+                badge: "league-race-image-badge-contender-protoss"
+            },
+            zerg: {
+                label: "Zerg",
+                icon: "../app/static/Race/zerg.svg",
+                profileClass: "profile-header-card-zerg",
+                bg: "url('../app/static/art/profile-banners/profile_back_zerg.webp')",
+                eloClass: "profile-elo-card-scope-zerg",
+                eloValueClass: "profile-elo-value-zerg",
+                accent: "race-accent-zerg",
+                raceCard: "league-race-card-zerg",
+                badge: "league-race-image-badge-contender-zerg"
+            },
+            neutral: {
+                label: "Neutral",
+                icon: "../app/static/Race/terran.svg",
+                profileClass: "profile-header-card-neutral",
+                bg: "none",
+                eloClass: "profile-elo-card-scope-global",
+                eloValueClass: "profile-elo-value-global",
+                accent: "",
+                raceCard: "league-race-card-terran",
+                badge: "league-race-image-badge-contender-terran"
+            }
+        };
+
+        const nicknameInput = document.getElementById("nicknameInput");
+        const raceSelect = document.getElementById("raceSelect");
+        const colorSelect = document.getElementById("colorSelect");
+        const viewMode = document.getElementById("viewMode");
+        const supporterSelect = document.getElementById("supporterSelect");
+        const effectWarning = document.getElementById("effectWarning");
+        const colorGroups = document.getElementById("colorGroups");
+        const activeColorLabel = document.getElementById("activeColorLabel");
+
+        function fillColorSelect() {
+            colorSelect.innerHTML = colors.map((color, index) => {
+                const suffix = color.type === "effect" ? " - effect" : "";
+                return '<option value="' + index + '">' + color.name + suffix + '</option>';
+            }).join("");
+        }
+
+        function escapeHtml(value) {
+            return String(value || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function swatchBackground(color) {
+            return color.effect || color.value || "#18B1FF";
+        }
+
+        function renderColorGroups() {
+            const groups = [];
+            colors.forEach((color) => {
+                if (!groups.includes(color.group)) {
+                    groups.push(color.group);
+                }
+            });
+
+            colorGroups.innerHTML = groups.map((group) => {
+                const buttons = colors
+                    .map((color, index) => ({ color, index }))
+                    .filter((entry) => entry.color.group === group)
+                    .map((entry) => {
+                        const color = entry.color;
+                        const label = color.type === "effect" ? "effect" : color.value;
+                        return '<button class="preview-color-button" type="button" data-color-index="' + entry.index + '" style="--swatch-bg: ' + escapeHtml(swatchBackground(color)) + '">'
+                            + '<span class="preview-color-swatch" aria-hidden="true"></span>'
+                            + '<span><strong>' + escapeHtml(color.name) + '</strong><span>' + escapeHtml(label) + '</span></span>'
+                            + '</button>';
+                    }).join("");
+                return '<section class="preview-color-group"><h3>' + escapeHtml(group) + '</h3><div class="preview-color-grid">' + buttons + '</div></section>';
+            }).join("");
+        }
+
+        function currentColor() {
+            return colors[Number(colorSelect.value)] || colors[0];
+        }
+
+        function syncActiveColor() {
+            const selectedIndex = Number(colorSelect.value);
+            const color = currentColor();
+            activeColorLabel.textContent = color.name;
+            document.querySelectorAll("[data-color-index]").forEach((button) => {
+                button.classList.toggle("is-active", Number(button.dataset.colorIndex) === selectedIndex);
+            });
+        }
+
+        function setClassPrefix(node, prefixes, nextClass) {
+            prefixes.forEach((prefix) => {
+                Array.from(node.classList).forEach((className) => {
+                    if (className.indexOf(prefix) === 0) {
+                        node.classList.remove(className);
+                    }
+                });
+            });
+            if (nextClass) {
+                node.classList.add(nextClass);
+            }
+        }
+
+        function applyName() {
+            const name = nicknameInput.value.trim() || "Player";
+            document.querySelectorAll("[data-name-role]").forEach((node) => {
+                node.textContent = name;
+            });
+        }
+
+        function resetPreviewNameStyle(node) {
+            node.classList.remove("is-custom-name-color", "preview-name-effect");
+            node.style.removeProperty("--player-name-color");
+            node.style.removeProperty("--preview-effect-bg");
+            node.style.removeProperty("color");
+        }
+
+        function applyProjectExactColor(node, color) {
+            resetPreviewNameStyle(node);
+            if (node.dataset.nameRole === "profile" || node.dataset.nameRole === "league") {
+                node.classList.add("is-custom-name-color");
+                node.style.setProperty("--player-name-color", color.value);
+                node.style.color = color.value;
+            }
+        }
+
+        function nameSurface(node) {
+            return node.dataset.nameSurface || "compact";
+        }
+
+        function readableColor(color, surface) {
+            if (surface === "tiny") {
+                return color.tiny || color.value;
+            }
+            return color.value;
+        }
+
+        function applyReadableColor(node, color) {
+            resetPreviewNameStyle(node);
+            node.classList.add("is-custom-name-color");
+            const surface = nameSurface(node);
+            const fallbackColor = readableColor(color, surface);
+            node.style.setProperty("--player-name-color", fallbackColor);
+            node.style.color = fallbackColor;
+
+            if (color.type === "effect" && surface !== "tiny") {
+                node.classList.add("preview-name-effect");
+                node.style.setProperty("--preview-effect-bg", color.effect || fallbackColor);
+            }
+        }
+
+        function applyColor() {
+            const color = currentColor();
+            const futureMode = viewMode.value === "effect";
+
+            document.querySelectorAll("[data-name-role]").forEach((node) => {
+                if (futureMode) {
+                    applyReadableColor(node, color);
+                } else {
+                    applyProjectExactColor(node, color);
+                }
+            });
+            syncActiveColor();
+        }
+
+        function applyRace() {
+            const race = races[raceSelect.value] || races.terran;
+            const profileCard = document.getElementById("profileCard");
+            const eloCard = document.getElementById("eloCard");
+            const eloValue = document.getElementById("eloValue");
+            const eloScope = document.getElementById("eloScope");
+            const raceCard = document.getElementById("raceCard");
+            const badge = raceCard.querySelector(".league-race-image-badge");
+
+            setClassPrefix(profileCard, ["profile-header-card-"], race.profileClass);
+            profileCard.classList.add("profile-header-card", "profile-header-card-custom", "preview-profile-card");
+            profileCard.style.setProperty("--profile-header-bg", race.bg);
+
+            setClassPrefix(eloCard, ["profile-elo-card-scope-"], race.eloClass);
+            setClassPrefix(eloValue, ["profile-elo-value-"], race.eloValueClass);
+            eloScope.textContent = race.label === "Neutral" ? "Global ELO" : race.label + " ELO";
+
+            document.querySelectorAll("[data-race-icon]").forEach((node) => {
+                node.src = race.icon;
+                node.alt = race.label + " icon";
+                if (node.title) {
+                    node.title = race.label + " ELO";
+                }
+            });
+
+            document.querySelectorAll("[data-race-label]").forEach((node) => {
+                node.textContent = race.label;
+            });
+
+            document.querySelectorAll("[data-league-race-wrap]").forEach((node) => {
+                node.classList.remove("race-accent-terran", "race-accent-protoss", "race-accent-zerg");
+                if (race.accent) {
+                    node.classList.add(race.accent);
+                }
+            });
+
+            setClassPrefix(raceCard, ["league-race-card-"], race.raceCard);
+            raceCard.classList.add("league-race-card");
+            badge.className = "league-race-image-badge " + race.badge;
+            badge.title = "Contender " + race.label;
+            badge.setAttribute("aria-label", "Contender " + race.label);
+        }
+
+        function applySupporter() {
+            const show = supporterSelect.value === "yes";
+            document.querySelectorAll("[data-supporter]").forEach((node) => {
+                node.hidden = !show;
+            });
+        }
+
+        function applyAll() {
+            applyName();
+            applyRace();
+            applyColor();
+            applySupporter();
+        }
+
+        fillColorSelect();
+        renderColorGroups();
+        applyAll();
+
+        nicknameInput.addEventListener("input", applyName);
+        raceSelect.addEventListener("change", applyAll);
+        colorSelect.addEventListener("change", applyColor);
+        viewMode.addEventListener("change", applyColor);
+        supporterSelect.addEventListener("change", applySupporter);
+        colorGroups.addEventListener("click", (event) => {
+            const button = event.target.closest("[data-color-index]");
+            if (!button) {
+                return;
+            }
+            colorSelect.value = button.dataset.colorIndex;
+            applyColor();
+        });
+    </script>
+</body>
+</html>

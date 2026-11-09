@@ -26,6 +26,13 @@ The project is designed for local use first, with later deployment to a server.
 - player editing
 - match editing and deletion
 - rating recalculation after match changes
+- player-owned rating resets preserved during recalculation
+- faction statistics with league, match type, format and date filters
+- optional Bayesian faction estimates that track player strength over time and show uncertainty
+
+Before deploying rating resets, apply `Tools/add_player_rating_resets.sql`.
+See `RATING_RESETS_SETUP_RU.md` for setup, reset semantics and verification.
+See `STATISTICS_METHOD_RU.md` for the skill-adjusted statistics model, assumptions and sources.
 
 ## Supabase cache webhook
 

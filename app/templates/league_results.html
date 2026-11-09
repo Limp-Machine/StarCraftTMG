@@ -116,8 +116,45 @@
 </section>
 
 <style>
-.league-offseason { margin-bottom: 24px; }
-.league-offseason p { margin: 0; }
+.league-results-content { display: grid; gap: 24px; min-width: 0; }
+.league-results-content .league-section-card,
+.league-results-content .league-standings-card,
+.league-results-content .league-table-wrap { min-width: 0; }
+.league-standings-card-leaderboard .league-empty-block {
+    padding: 0 24px 24px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.league-archive { min-width: 0; }
+.league-archive-toggle {
+    width: 100%; min-height: 54px; padding: 14px 20px;
+    justify-content: flex-start; gap: 12px; flex-wrap: wrap;
+    background: rgba(23, 31, 60, 0.65); color: var(--text);
+    font: inherit; font-weight: 700; list-style: none;
+}
+.league-archive-toggle::-webkit-details-marker { display: none; }
+.league-archive-toggle::marker { content: ''; }
+.league-archive-toggle::after {
+    content: ''; width: 8px; height: 8px; flex-shrink: 0;
+    border-right: 2px solid var(--accent-soft); border-bottom: 2px solid var(--accent-soft);
+    transform: rotate(45deg); transition: transform 0.15s ease;
+}
+.league-archive-toggle:hover { background: rgba(92, 140, 255, 0.14); }
+.league-archive-toggle:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 3px; }
+.league-archive-name { margin-left: auto; color: var(--muted); font-weight: 400; overflow-wrap: anywhere; min-width: 0; }
+.league-archive-hide, .league-archive[open] .league-archive-show { display: none; }
+.league-archive[open] .league-archive-hide { display: inline; }
+.league-archive[open] .league-archive-toggle::after { transform: rotate(225deg); }
+.league-archive > .league-section-card { margin-top: 16px; }
+@media (max-width: 600px) {
+    .league-results-content .league-section-head { flex-wrap: wrap; }
+    .league-results-content .league-section-head > div { min-width: 0; }
+    .league-results-content .league-section-head h2 { overflow-wrap: anywhere; }
+    .league-results-content .league-hero-grid,
+    .league-results-content .league-race-grid { grid-template-columns: minmax(0, 1fr); }
+    .league-archive-toggle { padding: 14px 16px; }
+    .league-archive-name { width: calc(100% - 28px); margin-left: 0; }
+}
 
 .league-rules-card {
     margin-top: 28px;
@@ -401,7 +438,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let requestInFlight = false;
 
     function escapeHtml(value) {
-        return String(value || '')
+        return String(value ?? '')
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
@@ -486,7 +523,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function renderLeagueBadge(badge, raceSlug, badgeKind) {
         const cleanRace = String(raceSlug || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
-        const cleanKind = 'contender';
+        const cleanKind = badgeKind === 'champion' ? 'champion' : 'contender';
 
         if (!['terran', 'protoss', 'zerg'].includes(cleanRace)) {
             return '';
@@ -537,7 +574,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const badgeHtml = player ? renderLeagueBadge(badge, raceSlug, badgeKind) : '';
             const playerHtml = player
                 ? renderPlayerLink(player) + '<div class="league-race-meta">' + renderPointsValue(player, pointsRules) + ' pts · ' + escapeHtml(player.record_display || '') + ' · ' + escapeHtml(player.win_rate_display || '') + '</div>'
-                : '<div class="league-empty">No ' + escapeHtml(entry.race || '') + ' leader yet</div>';
+                : '<div class="league-empty">' + (section.is_current_league
+                    ? 'No ' + escapeHtml(entry.race || '') + ' leader yet' : 'No Champion awarded') + '</div>';
 
             return '<article class="league-race-card league-race-card-' + escapeHtml(raceSlug) + '">'
                 + '<div class="league-race-head">'
@@ -582,6 +620,18 @@ document.addEventListener('DOMContentLoaded', function () {
             + '</article>';
     }
 
+    function renderArchivedLeague(section, openLeagueIds) {
+        const league = section.league || {};
+        const leagueId = String(league.id || '');
+        return '<details class="league-archive" data-archive-league="' + escapeHtml(leagueId) + '"'
+            + (openLeagueIds.has(leagueId) ? ' open' : '') + '>'
+            + '<summary class="button button-secondary league-archive-toggle">'
+            + '<span class="league-archive-show">Show previous season</span>'
+            + '<span class="league-archive-hide">Hide previous season</span>'
+            + '<span class="league-archive-name">' + escapeHtml(league.name || 'Completed season') + '</span>'
+            + '</summary>' + renderLeagueSection(section) + '</details>';
+    }
+
     function renderPayload(payload) {
         if (!payload || !payload.ok) {
             renderState('League results are unavailable', (payload && payload.error) || 'Could not load league results.', true);
@@ -589,18 +639,26 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const sections = Array.isArray(payload.league_sections) ? payload.league_sections : [];
+        const seasonNewsHtml = payload.upcoming_league && payload.upcoming_league.slug === 'season-1'
+            ? '<div class="home-news-item">- We’re waiting for StarCraft TMG Wave 2 to launch Season 1.</div>'
+                + '<div class="home-news-item">- Season 1 will run until the street date of Wave 3.</div>'
+            : '<div class="home-news-item">- ' + escapeHtml(payload.upcoming_league ? payload.upcoming_league.name + ' is coming soon.' : 'The next season has not started yet.') + '</div>';
         const offseasonHtml = payload.is_offseason
-            ? '<article class="league-section-card league-offseason"><div class="league-kicker">Off-season</div>'
-                + '<h2>Межсезонье</h2><p>'
-                + escapeHtml(payload.upcoming_league ? payload.upcoming_league.name + ' is coming soon.' : 'The next season has not started yet.')
-                + '</p><p>Completed season results and Champion awards are shown below.</p></article>'
+            ? '<div class="panel home-news-panel league-offseason"><span class="eyebrow">News</span>'
+                + '<h2>Off-season</h2><div class="home-news-list">' + seasonNewsHtml + '</div></div>'
             : '';
         if (!sections.length && !payload.is_offseason) {
             renderState('No leagues found', 'Add leagues in Supabase and set the current league in system_settings to show results here.', false);
             return;
         }
 
-        content.innerHTML = offseasonHtml + sections.map(renderLeagueSection).join('');
+        // Keep the archive open while the live results refresh in the background.
+        const openLeagueIds = new Set(Array.from(content.querySelectorAll('[data-archive-league][open]'))
+            .map(node => node.getAttribute('data-archive-league')));
+        const currentSections = sections.filter(section => section.is_current_league);
+        const archivedSections = sections.filter(section => !section.is_current_league);
+        content.innerHTML = offseasonHtml + currentSections.map(renderLeagueSection).join('')
+            + archivedSections.map(section => renderArchivedLeague(section, openLeagueIds)).join('');
     }
 
     content.addEventListener('click', function (event) {

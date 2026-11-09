@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% macro percent(value) %}{{ '%.1f'|format(value) ~ '%' if value is not none else '—' }}{% endmacro %}
+{% macro interval(estimate) %}{% if estimate %}{{ percent(estimate.low) }}–{{ percent(estimate.high) }}{% else %}—{% endif %}{% endmacro %}
+{% macro filter_select(name, label, options, value) %}
+<div class="toolbar-field statistics-filter-field">
+    <label id="stats-{{ name }}-label" for="stats-{{ name }}">{{ label }}</label>
+    <div class="profile-custom-select statistics-select" data-statistics-select>
+        <select id="stats-{{ name }}" name="{{ name }}">
+            {% for key, text in options %}<option value="{{ key }}" {% if value|string == key|string %}selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select>
+        <button id="stats-{{ name }}-trigger" class="profile-custom-select-trigger" type="button" data-filter-trigger hidden aria-haspopup="listbox" aria-expanded="false" aria-controls="stats-{{ name }}-menu" aria-labelledby="stats-{{ name }}-label stats-{{ name }}-value">
+            <span id="stats-{{ name }}-value" data-filter-label></span><span class="profile-custom-select-arrow" aria-hidden="true"></span>
+        </button>
+        <div id="stats-{{ name }}-menu" class="profile-custom-select-menu profile-custom-select-menu-scroll" role="listbox" aria-labelledby="stats-{{ name }}-label" hidden>
+            {% for key, text in options %}<button class="profile-custom-select-option{% if value|string == key|string %} is-selected{% endif %}" type="button" role="option" data-value="{{ key }}" aria-selected="{{ 'true' if value|string == key|string else 'false' }}" tabindex="-1">{{ text }}</button>{% endfor %}
+        </div>
+    </div>
+</div>
+{% endmacro %}
+{% block content %}
+<section class="section statistics-section">
+    <div class="container statistics-container">
+        <div class="league-page-head statistics-page-head">
+            <h1>Statistics</h1>
+            {% if stats %}<p class="page-text statistics-summary" aria-live="polite">
+                <span><strong>{{ stats.total_matches }}</strong> matches</span><span><strong>{{ stats.players }}</strong> players</span><span><strong>{{ stats.draws }}</strong> draws</span>
+            </p>{% endif %}
+        </div>
+        {% if statistics_error %}
+        <div class="submit-alert submit-alert-error" role="alert">{{ statistics_error }} <a href="/statistics">Reset filters and retry</a></div>
+        {% endif %}
+        <form class="statistics-filters leaderboard-shell leaderboard-shell-polished" method="get" action="/statistics" data-statistics-form>
+            <input type="hidden" name="mode" value="{{ filters.mode }}">
+            {% set leagues = namespace(options=[('all', 'All leagues'), ('none', 'No league / off-season')]) %}
+            {% for league in stats.leagues if stats %}{% set leagues.options = leagues.options + [(league.id, league.name)] %}{% endfor %}
+            {{ filter_select('league', 'League', leagues.options, filters.league) }}
+            {{ filter_select('match_type', 'Match type', [('all', 'All matches'), ('ranked', 'Ranked'), ('friendly', 'Friendly')], filters.match_type) }}
+            {% set formats = namespace(options=[('', 'All formats')]) %}
+            {% for value in game_type_options %}{% set formats.options = formats.options + [(value, value)] %}{% endfor %}
+            {{ filter_select('game_type', 'Game format', formats.options, filters.game_type) }}
+            {{ filter_select('sort', 'Sort factions', [('faction', 'Faction'), ('win_rate', 'Highest win rate'), ('matches', 'Most matches')], filters.sort) }}
+            <div class="toolbar-field"><label for="stats-from">From</label><input type="date" id="stats-from" name="date_from" value="{{ filters.date_from }}"></div>
+            <div class="toolbar-field"><label for="stats-to">Through</label><input type="date" id="stats-to" name="date_to" value="{{ filters.date_to }}"></div>
+            <div class="admin-form-actions statistics-filter-actions"><button class="button button-primary" type="submit">Apply filters</button><a class="button button-secondary" href="/statistics">Clear</a></div>
+        </form>
+        <div class="statistics-mode-bar">
+            <div><h2>Player strength</h2><p class="statistics-note">See actual results or compare factions at the same player skill.</p></div>
+            <form class="statistics-mode-buttons" method="get" action="/statistics" aria-label="Statistics mode" data-statistics-form>
+                {% for key, value in filters.items() if key != 'mode' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+                <button type="submit" name="mode" value="observed" class="button {{ 'button-primary' if filters.mode == 'observed' else 'button-secondary' }}" aria-pressed="{{ 'true' if filters.mode == 'observed' else 'false' }}">Observed</button>
+                <button type="submit" name="mode" value="adjusted" class="button {{ 'button-primary' if filters.mode == 'adjusted' else 'button-secondary' }}" aria-pressed="{{ 'true' if filters.mode == 'adjusted' else 'false' }}">Adjust for player skill</button>
+            </form>
+        </div>
+        <p class="statistics-loading" role="status" data-statistics-loading hidden>Comparing matches and player progress…</p>
+        {% if stats %}
+        {% set adjusted = filters.mode == 'adjusted' %}
+        {% if adjusted %}
+        <div class="statistics-method leaderboard-shell leaderboard-shell-polished">
+            <div class="statistics-method-head"><strong>Player skill over time</strong><a href="https://www.remi-coulom.fr/WHR/" target="_blank" rel="noopener noreferrer">About the method ↗</a></div>
+            <p>Players improve with practice. We use match dates and results to estimate each player’s skill at the time of the game.</p>
+            <p>The percentages compare factions as if both players were equally skilled. Draws are left out.</p>
+            {% if stats.skill.available %}
+            <div class="statistics-model-sample"><span><strong>{{ stats.skill.decisive_matches }}</strong> matches used</span><span><strong>{{ stats.skill.players }}</strong> players</span><span><strong>{{ stats.skill.cross_faction_players }}</strong> played multiple factions</span></div>
+            {% if stats.skill.cross_faction_players < 5 %}<p class="statistics-model-caution">Few players have tried different factions, so it is harder to tell player skill apart from faction strength.</p>{% endif %}
+            {% else %}<p class="statistics-model-caution" role="status">{{ stats.skill.reason }}</p>{% endif %}
+            {% if stats.skill.excluded_dates %}<p class="statistics-model-caution">{{ stats.skill.excluded_dates }} matches without a valid date were left out of this estimate.</p>{% endif %}
+            <details class="statistics-method-details"><summary>How it works</summary>
+                <ul>
+                    <li>Skill can grow as results improve. Earlier games and later games can use different skill estimates.</li>
+                    <li>The coloured band and the table show an approximate 95% range. A wider range means less certainty. If it crosses 50%, there is no clear favourite.</li>
+                    <li>Few matches or repeated opponents make the result less certain. These numbers are estimates, not proof of balance.</li>
+                    <li>Overall results give equal weight to both opposing factions. Both matchups need data.</li>
+                </ul>
+                <p>Method: dynamic <a href="https://doi.org/10.3758/s13428-021-01714-2" target="_blank" rel="noopener noreferrer">Bayesian Bradley–Terry</a>, with <a href="https://www.remi-coulom.fr/WHR/" target="_blank" rel="noopener noreferrer">skill changing over time</a>.</p>
+            </details>
+        </div>
+        {% endif %}
+        {% if not stats.total_matches %}<div class="statistics-empty leaderboard-shell"><h2>No matches found</h2><p>Try another league, date range or match type.</p></div>{% endif %}
+        <h2>{{ 'Matchups at equal skill' if adjusted else 'Head-to-head matchups' }}</h2>
+        <div class="statistics-matchups">
+            {% for row in stats.matchups %}
+            {% set estimate = row.adjusted if adjusted and row.adjusted is defined else none %}
+            <article class="statistics-matchup leaderboard-shell leaderboard-shell-polished">
+                <div class="statistics-card-head"><h3>{{ row.label }}</h3><span>{{ (estimate.matches if estimate else 0) if adjusted else row.matches }} matches</span></div>
+                <div class="statistics-versus">
+                    <div class="stats-{{ row.left.slug }}"><img src="{{ url_for('static', filename='Race/' ~ row.left.slug ~ '.svg') }}" alt="" width="36" height="36"><span>{{ row.left.name }}</span><strong>{{ percent(estimate.left.rate if estimate and estimate.left else none) if adjusted else percent(row.left_rate) }}</strong></div>
+                    <span class="statistics-vs">vs</span>
+                    <div class="stats-{{ row.right.slug }}"><img src="{{ url_for('static', filename='Race/' ~ row.right.slug ~ '.svg') }}" alt="" width="36" height="36"><span>{{ row.right.name }}</span><strong>{{ percent(estimate.right.rate if estimate and estimate.right else none) if adjusted else percent(row.right_rate) }}</strong></div>
+                </div>
+                {% if adjusted %}
+                {% if estimate and estimate.left %}
+                <div class="statistics-interval" role="img" aria-label="{{ row.left.name }} win chance: {{ percent(estimate.left.rate) }}, approximate 95 percent interval {{ interval(estimate.left) }}">
+                    <span class="statistics-interval-range stats-fill-{{ row.left.slug }}" style="left:{{ estimate.left.low }}%;width:{{ estimate.left.high - estimate.left.low }}%"></span><span class="statistics-interval-midpoint"></span><span class="statistics-interval-point" style="left:{{ estimate.left.rate }}%"></span>
+                </div>
+                <div class="statistics-interval-axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+                <p class="statistics-evidence">{% if estimate.left.low <= 50 <= estimate.left.high %}No clear advantage{% else %}Estimate favours {{ row.left.name if estimate.left.low > 50 else row.right.name }}{% endif %}</p>
+                {% else %}<p class="statistics-card-foot">No estimate available for this matchup.</p>{% endif %}
+                {% else %}
+                <div class="statistics-bar" aria-hidden="true">
+                    {% if row.matches %}
+                    <span class="stats-fill-{{ row.left.slug }}" style="flex:{{ row.left_wins }}"></span><span class="stats-fill-draw" style="flex:{{ row.draws }}"></span><span class="stats-fill-{{ row.right.slug }}" style="flex:{{ row.right_wins }}"></span>
+                    {% endif %}
+                </div>
+                <p class="statistics-card-foot">{{ row.left_wins }} {{ row.left.name }} wins · {{ row.draws }} draws · {{ row.right_wins }} {{ row.right.name }} wins</p>
+                {% endif %}
+            </article>
+            {% endfor %}
+        </div>
+        <h2>{{ 'Overall at equal skill' if adjusted else 'Overall faction win rates' }}</h2>
+        {% if adjusted %}<p class="statistics-note statistics-table-intro">Both opposing factions count equally · draws left out</p>{% endif %}
+        <div class="leaderboard-shell leaderboard-shell-polished statistics-table-wrap">
+            <table class="leaderboard-table-polished statistics-table">
+                <thead><tr><th scope="col">Faction</th>{% if adjusted %}<th scope="col">Games without draws</th><th scope="col">Actual win rate</th><th scope="col">Chance at equal skill</th><th scope="col">Likely range (95%)</th>{% else %}<th scope="col">Games played</th><th scope="col">Wins</th><th scope="col">Losses</th><th scope="col">Draws</th><th scope="col">Win rate</th>{% endif %}</tr></thead>
+                <tbody>{% for row in stats.factions %}<tr>
+                    <th scope="row"><span class="statistics-faction stats-{{ row.slug }}"><img src="{{ url_for('static', filename='Race/' ~ row.slug ~ '.svg') }}" alt="" width="28" height="28">{{ row.name }}</span></th>
+                    {% if adjusted %}
+                    {% set rate = row.adjusted if row.adjusted is defined else none %}
+                    <td>{{ row.wins + row.losses }}</td><td>{{ percent(100 * row.wins / (row.wins + row.losses) if row.wins + row.losses else none) }}</td><td><strong>{{ percent(rate.rate if rate else none) }}</strong></td><td>{{ interval(rate) }}</td>
+                    {% else %}<td>{{ row.matches }}</td><td>{{ row.wins }}</td><td>{{ row.losses }}</td><td>{{ row.draws }}</td><td><strong>{{ percent(row.win_rate) }}</strong></td>{% endif %}
+                </tr>{% endfor %}</tbody>
+            </table>
+        </div>
+        {% if stats.skipped %}<p class="statistics-note">{{ stats.skipped }} records with missing factions or invalid results were excluded.</p>{% endif %}
+        {% endif %}
+    </div>
+</section>
+<script src="{{ url_for('static', filename='statistics.js', v=asset_version) }}" defer></script>
+{% endblock %}

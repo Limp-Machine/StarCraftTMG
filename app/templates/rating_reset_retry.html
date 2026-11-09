@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section"><div class="container">
+    <h1>Could not confirm the rating reset</h1>
+    <p>The server could not confirm completion. Retry this request safely; a completed reset will not be applied twice.</p>
+    <form method="post" action="/account/reset-ratings">
+        <input type="hidden" name="reset_token" value="{{ rating_reset_token }}">
+        <input type="hidden" name="confirm_reset" value="yes">
+        <div class="admin-form-actions">
+            <button class="button button-primary" type="submit">Retry reset</button>
+            <a class="button button-secondary" href="/account">Back to dashboard</a>
+        </div>
+    </form>
+</div></section>
+{% endblock %}

@@ -243,11 +243,40 @@
                     </label>
                 </div>
 
-                <div class="admin-form-actions">
+                <div class="admin-form-actions account-profile-actions">
+                    <button class="button button-danger" type="button" data-open-rating-reset>Reset ratings</button>
                     <button class="button button-primary" type="submit">Save profile</button>
                 </div>
             </form>
         </div>
+
+        <dialog class="rating-reset-dialog" id="rating-reset-dialog" aria-labelledby="rating-reset-title">
+            <form method="post" action="/account/reset-ratings">
+                <h2 id="rating-reset-title">Reset all your ratings?</h2>
+                <p>Your global, Terran, Protoss and Zerg ratings will return to <strong>1000 ELO</strong>.</p>
+                <p>Your match history, wins, losses and badges will stay. Other players’ ratings will stay unchanged. Future matches will use your new rating.</p>
+                <p>This reset will also be preserved when an admin recalculates ratings.</p>
+                <input type="hidden" name="reset_token" value="{{ rating_reset_token }}">
+                <input type="hidden" name="confirm_reset" value="yes">
+                <div class="admin-form-actions admin-form-actions-split">
+                    <button class="button button-secondary" type="button" data-close-rating-reset>Cancel</button>
+                    <button class="button button-danger" type="submit">Reset to 1000</button>
+                </div>
+            </form>
+        </dialog>
+        <script>
+            (function () {
+                const dialog = document.getElementById('rating-reset-dialog');
+                document.querySelector('[data-open-rating-reset]').addEventListener('click', function () {
+                    dialog.showModal();
+                    dialog.querySelector('[data-close-rating-reset]').focus();
+                });
+                dialog.querySelector('[data-close-rating-reset]').addEventListener('click', function () { dialog.close(); });
+                dialog.querySelector('form').addEventListener('submit', function () {
+                    dialog.querySelector('[type="submit"]').disabled = true;
+                });
+            })();
+        </script>
 
         {% endif %}
     </div>

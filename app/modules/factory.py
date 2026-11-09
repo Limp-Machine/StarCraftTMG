@@ -62,7 +62,7 @@ def create_app() -> Flask:
             rule = ('stripe_webhook', WEBHOOK_RATE_LIMIT_PER_MINUTE, 60)
         elif path.startswith('/auth/google/'):
             rule = ('google_auth', AUTH_RATE_LIMIT_PER_TEN_MINUTES, 600)
-        elif method == 'POST' and (path == '/account' or path.startswith('/admin')):
+        elif method == 'POST' and (path == '/account' or path.startswith('/account/') or path.startswith('/admin')):
             rule = ('protected_write', PROTECTED_WRITE_RATE_LIMIT_PER_FIVE_MINUTES, 300)
 
         if not rule:
@@ -89,7 +89,7 @@ def create_app() -> Flask:
             response.headers.pop('Expires', None)
             return response
 
-        if request.path.startswith('/api') or request.path.startswith('/admin'):
+        if request.path.startswith(('/api', '/admin', '/account')):
             response.headers['Cache-Control'] = 'no-store, max-age=0, must-revalidate'
         else:
             response.headers['Cache-Control'] = 'no-cache, max-age=0, must-revalidate'

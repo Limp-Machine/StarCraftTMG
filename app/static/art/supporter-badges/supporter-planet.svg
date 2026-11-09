@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">TMG Stats planet supporter emblem</title>
+  <desc id="desc">A dark industrial planet with a blue violet atmosphere, orbital ring, city lights, and signal star.</desc>
+  <defs>
+    <radialGradient id="planet" cx="34%" cy="27%" r="78%">
+      <stop offset="0" stop-color="#26365f"/>
+      <stop offset=".45" stop-color="#0d1733"/>
+      <stop offset="1" stop-color="#020714"/>
+    </radialGradient>
+    <linearGradient id="rim" x1=".08" y1=".1" x2=".9" y2=".9">
+      <stop offset="0" stop-color="#a47cff"/>
+      <stop offset=".42" stop-color="#527cff"/>
+      <stop offset="1" stop-color="#21d5ff"/>
+    </linearGradient>
+    <linearGradient id="orbit" x1="0" y1=".5" x2="1" y2=".5">
+      <stop offset="0" stop-color="#326cff"/>
+      <stop offset=".45" stop-color="#70e8ff"/>
+      <stop offset="1" stop-color="#7768ff"/>
+    </linearGradient>
+    <clipPath id="planet-clip">
+      <circle cx="124" cy="128" r="77"/>
+    </clipPath>
+    <filter id="soft-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feFlood flood-color="#4dbfff" flood-opacity=".65"/>
+      <feComposite in2="blur" operator="in"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <circle cx="124" cy="128" r="82" fill="none" stroke="#5c72ff" stroke-opacity=".25" stroke-width="8"/>
+  <circle cx="124" cy="128" r="79" fill="url(#planet)" stroke="url(#rim)" stroke-width="5"/>
+
+  <g clip-path="url(#planet-clip)" fill="none" stroke="#37caff" stroke-linecap="round">
+    <path d="M57 104 87 93l20 10 31-18 47 16" stroke-opacity=".32" stroke-width="5"/>
+    <path d="m70 142 23-19 27 8 23-14 35 18" stroke-opacity=".42" stroke-width="4"/>
+    <path d="m76 166 28-12 24 10 38-18" stroke-opacity=".38" stroke-width="5"/>
+    <path d="M92 74v89M118 64v124M149 75v99M174 97v61" stroke-opacity=".3" stroke-width="3"/>
+    <path d="M66 118h118M76 151h98" stroke-opacity=".25" stroke-width="3"/>
+  </g>
+
+  <g clip-path="url(#planet-clip)" fill="#56dcff">
+    <rect x="81" y="113" width="7" height="4" rx="2"/>
+    <rect x="92" y="113" width="15" height="4" rx="2"/>
+    <rect x="112" y="128" width="8" height="4" rx="2"/>
+    <rect x="124" y="128" width="20" height="4" rx="2"/>
+    <rect x="145" y="99" width="13" height="4" rx="2"/>
+    <rect x="92" y="151" width="17" height="4" rx="2"/>
+    <rect x="133" y="161" width="21" height="4" rx="2"/>
+    <rect x="163" y="137" width="10" height="4" rx="2"/>
+  </g>
+
+  <path d="M29 164c23 28 76 31 130 8 53-22 87-61 75-88" fill="none" stroke="#162b77" stroke-width="12" stroke-linecap="round"/>
+  <path d="M29 164c23 28 76 31 130 8 53-22 87-61 75-88" fill="none" stroke="url(#orbit)" stroke-width="6" stroke-linecap="round" filter="url(#soft-glow)"/>
+
+  <path d="m213 44 6 22 22 6-22 6-6 22-6-22-22-6 22-6Z" fill="#fff" stroke="#78cfff" stroke-width="2" filter="url(#soft-glow)"/>
+</svg>

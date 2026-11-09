@@ -43,6 +43,7 @@
                 <a class="{% if active_page == 'submit' %}is-active{% endif %}" href="/submit">Submit Match</a>
                 <a class="{% if active_page == 'reports' %}is-active{% endif %}" href="/reports">Game Reports</a>
                 <a class="{% if active_page == 'leagues' %}is-active{% endif %}" href="/leagues">Leagues</a>
+                <a class="{% if active_page == 'statistics' %}is-active{% endif %}" href="/statistics">Statistics</a>
                 <a class="{% if active_page == 'feedback' %}is-active{% endif %}" href="/feedback">Contact Admin</a>
                 <a class="{% if active_page == 'account' %}is-active{% endif %}" href="{{ '/account' if current_user else '/login' }}">{{ 'Dashboard' if current_user else 'Login' }}</a>
                 {% if is_admin %}<a class="{% if active_page == 'admin' %}is-active{% endif %}" href="/admin">Admin</a>{% endif %}

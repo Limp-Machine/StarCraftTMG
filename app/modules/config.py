@@ -66,6 +66,7 @@ def _build_asset_version() -> str:
 
     asset_files = [
         BASE_DIR / 'static' / 'styles.css',
+        BASE_DIR / 'static' / 'statistics.js',
         BASE_DIR / 'static' / 'favicon.png',
         BASE_DIR / 'static' / 'Race' / 'logo.png',
     ]

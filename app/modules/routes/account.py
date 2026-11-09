@@ -3,11 +3,13 @@ from __future__ import annotations
 import json
 import os
 import secrets
+import time
+import uuid
 from urllib import error as urllib_error
 from urllib import parse as urllib_parse
 from urllib import request as urllib_request
 
-from flask import Blueprint, make_response, redirect, render_template, request
+from flask import Blueprint, abort, current_app, make_response, redirect, render_template, request
 
 from app.database import (
     PROFILE_COLOR_DEFAULT,
@@ -18,10 +20,11 @@ from app.database import (
     get_or_create_user_account_from_google,
     link_user_account_to_player,
     normalize_profile_color_value,
+    reset_user_player_ratings,
     update_user_discord_profile,
     update_user_profile_settings,
 )
-from app.modules.auth import build_user_cookie, current_user_session
+from app.modules.auth import _read_signed_payload, _sign_payload, build_user_cookie, current_user_session
 from app.modules.config import (
     ADMIN_MATCH_RACE_OPTIONS,
     DISCORD_OAUTH_STATE_COOKIE_NAME,
@@ -249,6 +252,12 @@ def _render_account_page(
             'google_oauth_enabled': _google_oauth_enabled(),
             'google_redirect_uri': _google_redirect_uri(),
             'discord_oauth_enabled': _discord_oauth_enabled(),
+            'rating_reset_token': _sign_payload({
+                'account_id': int(account['id']),
+                'player_id': int(account.get('player_id') or 0),
+                'request_id': str(uuid.uuid4()),
+                'exp': int(time.time()) + 3600,
+            }, purpose='rating-reset'),
         }
     )
     return make_response(render_template('account.html', **context), status_code)
@@ -454,6 +463,8 @@ def account_page():
         success_message = 'Profile saved.'
     elif request.args.get('discord') == 'connected':
         success_message = 'Discord connected.'
+    elif request.args.get('ratings_reset') == '1':
+        success_message = 'All your ratings have been reset to 1000. Match history and other players’ ratings are unchanged.'
     return _render_account_page(
         account=account,
         error_message=request.args.get('error') or None,
@@ -525,3 +536,30 @@ def account_page_post():
         path='/',
     )
     return response
+
+
+@bp.route('/account/reset-ratings', methods=['POST'])
+def account_reset_ratings():
+    session = current_user_session()
+    if not session:
+        return redirect('/login', code=303)
+    token = _read_signed_payload(request.form.get('reset_token'), purpose='rating-reset')
+    if not token or token.get('account_id') != int(session['account_id']):
+        abort(403, description='Reset confirmation expired. Reload your dashboard and try again.')
+    if request.form.get('confirm_reset') != 'yes':
+        abort(400, description='Confirm the rating reset first.')
+    account = fetch_user_account(int(session['account_id']), include_player_extras=False)
+    if not account or not account.get('is_active', True) or not account.get('player_id'):
+        abort(403)
+    if token.get('player_id') != int(account['player_id']):
+        abort(403)
+    try:
+        reset_user_player_ratings(account_id=int(account['id']), request_id=token['request_id'])
+    except Exception:
+        # Keep the SAME token so a retry after a timeout cannot reset later matches.
+        current_app.logger.exception('Could not confirm rating reset for account %s', account['id'])
+        context = base_context('Reset ratings – TMG Stats', 'account', canonical_path='/account',
+                               meta_robots='noindex,nofollow')
+        context.update({'rating_reset_token': request.form['reset_token']})
+        return render_template('rating_reset_retry.html', **context), 503
+    return redirect('/account?ratings_reset=1', code=303)

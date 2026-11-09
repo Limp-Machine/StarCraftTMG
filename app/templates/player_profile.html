@@ -352,6 +352,7 @@
             <div class="profile-section-head profile-section-head-chart">
                 <div>
                     <h2>Rating history</h2>
+                    {% if player.rating_reset_at %}<p class="page-text">Since the last rating reset. Earlier results remain in match history.</p>{% endif %}
                 </div>
 
                 {% if rating_chart %}

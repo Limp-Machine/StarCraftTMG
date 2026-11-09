@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="hero support-hero">
+    <div class="container support-shell">
+        <div class="panel support-card">
+            <span class="eyebrow">Support the project</span>
+            <h1>Help keep TMG Stats running</h1>
+            <p class="lead">
+                TMG Stats is an independent, unofficial fan project. Your support helps cover hosting and continued development.
+            </p>
+
+            {% if payment_status == 'success' and award %}
+            <div class="submit-alert submit-alert-success support-notice" role="status">
+                <div class="support-award-result">
+                    <img class="support-award-result-icon" src="/static/art/supporter-badges/supporter-planet.svg" alt="">
+                    <div>
+                        <strong>Supporter badge awarded</strong>
+                        <span>
+                            Thank you. The badge was given to
+                            <a class="inline-link" href="/players/{{ award.player_id }}">{{ award.player_name }}</a>.
+                        </span>
+                    </div>
+                </div>
+            </div>
+            {% elif payment_status == 'success' and award_pending %}
+            <div class="submit-alert submit-alert-success support-notice" role="status">
+                Payment received. Stripe is still confirming the supporter badge. Refresh this page in a moment.
+            </div>
+            {% elif payment_status == 'cancelled' %}
+            <div class="submit-alert support-notice support-notice-neutral" role="status">
+                Payment cancelled. Nothing was charged.
+            </div>
+            {% endif %}
+
+            {% if error_message %}
+            <div class="submit-alert submit-alert-error support-notice" role="alert">{{ error_message }}</div>
+            {% endif %}
+
+            <form class="support-checkout-form" method="post" action="/support/checkout">
+                <div class="support-player-section">
+                    <div class="support-player-section-heading">
+                        <span class="eyebrow">Supporter badge</span>
+                        <h2>Choose who receives it</h2>
+                    </div>
+
+                    {% if linked_player %}
+                    <div class="support-selected-player">
+                        <img class="support-selected-player-icon" src="/static/art/supporter-badges/supporter-planet.svg" alt="">
+                        <div>
+                            <strong>{{ linked_player.name }}</strong>
+                            <span>This player is linked to your signed-in Google account.</span>
+                        </div>
+                    </div>
+                    {% else %}
+                    <label class="support-player-label" for="supportPlayerName">Player nickname</label>
+                    <input
+                        class="support-player-input"
+                        id="supportPlayerName"
+                        name="player_name"
+                        type="text"
+                        value="{{ player_name }}"
+                        list="supportPlayerSuggestions"
+                        autocomplete="off"
+                        maxlength="80"
+                        placeholder="Start typing an existing player name"
+                        required
+                    >
+                    <datalist id="supportPlayerSuggestions">
+                        {% for suggestion in name_suggestions %}
+                        <option value="{{ suggestion }}"></option>
+                        {% endfor %}
+                    </datalist>
+                    <p class="support-player-help">
+                        {% if support_account %}
+                        Your Google account is not linked to a player yet, so choose an existing nickname.
+                        {% else %}
+                        Choose an existing player. Signing in first will select your linked player automatically.
+                        {% endif %}
+                    </p>
+                    {% endif %}
+                </div>
+
+                <div class="support-amounts" aria-label="Choose a support amount">
+                {% for amount in support_amounts %}
+                    <button class="button button-primary support-amount-button" type="submit" name="amount" value="{{ amount }}" {% if not stripe_enabled %}disabled{% endif %}>
+                        Support with &euro;{{ amount }}
+                    </button>
+                {% endfor %}
+                </div>
+            </form>
+
+            {% if not stripe_enabled %}
+            <p class="support-setup-note">
+                Checkout is temporarily unavailable while Stripe payment confirmation is being configured.
+            </p>
+            {% endif %}
+
+            <p class="legal-note support-legal-note">
+                This support is for the operation of TMG Stats and is not a charitable donation. TMG Stats is not affiliated with Blizzard Entertainment or Archon Studio.
+            </p>
+        </div>
+    </div>
+</section>
+{% endblock %}

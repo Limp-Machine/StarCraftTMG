@@ -9,6 +9,7 @@ import os
 import re
 import threading
 import time
+from bisect import bisect_left
 from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -21,8 +22,10 @@ from dotenv import load_dotenv
 
 try:
     from .players import resolve_player_canonical_name
+    from .rating_lock import rating_write_locked
 except ImportError:
     from players import resolve_player_canonical_name
+    from rating_lock import rating_write_locked
 
 load_dotenv()
 
@@ -476,7 +479,7 @@ PROFILE_COLOR_OPTIONS = (
         'value': 'split-red',
         'swatch': '#C91624',
         'swatch_css': 'linear-gradient(135deg, #D7DEE8 0%, #D7DEE8 50%, #C91624 51%, #FF3F4F 100%)',
-        'effect': 'linear-gradient(90deg, #E6EDF5 0%, #E6EDF5 50%, #B90F20 50%, #FF4356 100%)',
+        'effect': 'linear-gradient(135deg, #E6EDF5 0%, #E6EDF5 50%, #B90F20 50%, #FF4356 100%)',
         'label': 'Split Red',
         'meta_label': 'Steel split',
         'terran_label': 'Raider Redplate',
@@ -487,7 +490,7 @@ PROFILE_COLOR_OPTIONS = (
         'value': 'split-spring',
         'swatch': '#BFEF58',
         'swatch_css': 'linear-gradient(135deg, #D7DEE8 0%, #D7DEE8 50%, #BFEF58 51%, #F6FF89 100%)',
-        'effect': 'linear-gradient(90deg, #E6EDF5 0%, #E6EDF5 50%, #BDEB4B 50%, #FBFF9E 100%)',
+        'effect': 'linear-gradient(135deg, #E6EDF5 0%, #E6EDF5 50%, #BDEB4B 50%, #FBFF9E 100%)',
         'label': 'Split Spring',
         'meta_label': 'Steel split',
         'terran_label': 'Umojan Springline',
@@ -498,7 +501,7 @@ PROFILE_COLOR_OPTIONS = (
         'value': 'split-lime',
         'swatch': '#91E857',
         'swatch_css': 'linear-gradient(135deg, #D7DEE8 0%, #D7DEE8 50%, #91E857 51%, #C6FF88 100%)',
-        'effect': 'linear-gradient(90deg, #E6EDF5 0%, #E6EDF5 50%, #8DE351 50%, #CFFF94 100%)',
+        'effect': 'linear-gradient(135deg, #E6EDF5 0%, #E6EDF5 50%, #8DE351 50%, #CFFF94 100%)',
         'label': 'Split Lime',
         'meta_label': 'Steel split',
         'terran_label': 'Irradiated Steel',
@@ -509,7 +512,7 @@ PROFILE_COLOR_OPTIONS = (
         'value': 'split-turquoise',
         'swatch': '#36E0C8',
         'swatch_css': 'linear-gradient(135deg, #D7DEE8 0%, #D7DEE8 50%, #36E0C8 51%, #74FFE5 100%)',
-        'effect': 'linear-gradient(90deg, #E6EDF5 0%, #E6EDF5 50%, #25D8C2 50%, #7CFFE9 100%)',
+        'effect': 'linear-gradient(135deg, #E6EDF5 0%, #E6EDF5 50%, #25D8C2 50%, #7CFFE9 100%)',
         'label': 'Split Turquoise',
         'meta_label': 'Steel split',
         'terran_label': 'Kel-Morian Turbine',
@@ -520,7 +523,7 @@ PROFILE_COLOR_OPTIONS = (
         'value': 'split-teal',
         'swatch': '#20B99F',
         'swatch_css': 'linear-gradient(135deg, #D7DEE8 0%, #D7DEE8 50%, #20B99F 51%, #67F3D6 100%)',
-        'effect': 'linear-gradient(90deg, #E6EDF5 0%, #E6EDF5 50%, #19B199 50%, #75F8DB 100%)',
+        'effect': 'linear-gradient(135deg, #E6EDF5 0%, #E6EDF5 50%, #19B199 50%, #75F8DB 100%)',
         'label': 'Split Teal',
         'meta_label': 'Steel split',
         'terran_label': 'Moebius Teal Line',
@@ -531,7 +534,7 @@ PROFILE_COLOR_OPTIONS = (
         'value': 'split-navy',
         'swatch': '#163FBC',
         'swatch_css': 'linear-gradient(135deg, #D7DEE8 0%, #D7DEE8 50%, #163FBC 51%, #5678FF 100%)',
-        'effect': 'linear-gradient(90deg, #E6EDF5 0%, #E6EDF5 50%, #1236B0 50%, #5E80FF 100%)',
+        'effect': 'linear-gradient(135deg, #E6EDF5 0%, #E6EDF5 50%, #1236B0 50%, #5E80FF 100%)',
         'label': 'Split Navy',
         'meta_label': 'Steel split',
         'terran_label': 'UED Night Fleet',
@@ -542,7 +545,7 @@ PROFILE_COLOR_OPTIONS = (
         'value': 'split-emerald',
         'swatch': '#12B75B',
         'swatch_css': 'linear-gradient(135deg, #D7DEE8 0%, #D7DEE8 50%, #12B75B 51%, #66FF9D 100%)',
-        'effect': 'linear-gradient(90deg, #E6EDF5 0%, #E6EDF5 50%, #0FAE55 50%, #70FFA6 100%)',
+        'effect': 'linear-gradient(135deg, #E6EDF5 0%, #E6EDF5 50%, #0FAE55 50%, #70FFA6 100%)',
         'label': 'Split Emerald',
         'meta_label': 'Steel split',
         'terran_label': 'Verdant Guard',
@@ -553,7 +556,7 @@ PROFILE_COLOR_OPTIONS = (
         'value': 'orca',
         'swatch': '#D5DBE4',
         'swatch_css': 'linear-gradient(135deg, #F6FAFF 0%, #F6FAFF 35%, #2D333C 36%, #11151D 64%, #DCE4EF 65%, #F7FBFF 100%)',
-        'effect': 'linear-gradient(90deg, #F8FBFF 0%, #F8FBFF 34%, #2A3039 35%, #0E1219 64%, #E2E9F3 65%, #FFFFFF 100%)',
+        'effect': 'linear-gradient(135deg, #F8FBFF 0%, #F8FBFF 34%, #2A3039 35%, #0E1219 64%, #E2E9F3 65%, #FFFFFF 100%)',
         'label': 'Orca',
         'meta_label': 'Black-white split',
         'terran_label': 'UED Orca Wing',
@@ -564,7 +567,7 @@ PROFILE_COLOR_OPTIONS = (
         'value': 'split-purple',
         'swatch': '#A032C6',
         'swatch_css': 'linear-gradient(135deg, #D7DEE8 0%, #D7DEE8 50%, #A032C6 51%, #F05BFF 100%)',
-        'effect': 'linear-gradient(90deg, #E6EDF5 0%, #E6EDF5 50%, #9428BE 50%, #F366FF 100%)',
+        'effect': 'linear-gradient(135deg, #E6EDF5 0%, #E6EDF5 50%, #9428BE 50%, #F366FF 100%)',
         'label': 'Split Purple',
         'meta_label': 'Steel split',
         'terran_label': 'Antiga Psi Division',
@@ -1455,13 +1458,21 @@ def _count_player_ranked_matches_before_submit(player_id: int) -> int:
     return int(total or 0)
 
 
-def _count_player_global_ranked_matches_before_submit(player: dict) -> int:
+def _count_player_global_ranked_matches_before_submit(player: dict, *, race: str = '') -> int:
     player_id = _coerce_positive_int((player or {}).get('id'))
     if not player_id:
         return 0
 
     count = 0
-    for match in _fetch_all_matches_raw():
+    # Read live rows while holding the write lock; another worker's cache may lag.
+    matches = _rest_fetch_all('matches', select=(
+        'id,is_ranked,player1_id,player2_id,player1_race,player2_race,'
+        'player1_rating_scope,player2_rating_scope,player1_rating_race,player2_rating_race'
+    ), order='id.asc', filters=[
+        ('id', 'gt', int(player.get('rating_reset_after_match_id') or 0)),
+        ('is_ranked', 'eq', True),
+    ])
+    for match in matches:
         if not bool(match.get('is_ranked')):
             continue
         player1_id = _coerce_positive_int(match.get('player1_id'))
@@ -1469,7 +1480,9 @@ def _count_player_global_ranked_matches_before_submit(player: dict) -> int:
         if player_id not in {player1_id, player2_id}:
             continue
         rating_snapshot = _get_match_rating_snapshot_for_player(match, player_id)
-        if not rating_snapshot.get('uses_race_rating'):
+        if (race and rating_snapshot.get('uses_race_rating') and rating_snapshot.get('race') == race) or (
+            not race and not rating_snapshot.get('uses_race_rating')
+        ):
             count += 1
     return count
 
@@ -1653,7 +1666,7 @@ def _get_supabase_settings(*, require_service_role: bool = False) -> dict[str, s
     service_role_key = _normalize_text(os.getenv('SUPABASE_SERVICE_ROLE_KEY'))
     if require_service_role and not service_role_key:
         raise DatabaseConfigError(
-            'SUPABASE_SERVICE_ROLE_KEY is required for supporter badge confirmation.'
+            'SUPABASE_SERVICE_ROLE_KEY is required for this operation.'
         )
 
     key = (
@@ -2355,6 +2368,42 @@ def _prepare_league_player_card(row: dict | None) -> dict | None:
     return prepared
 
 
+def _fetch_awarded_league_champions(league: dict, player_cards: list[dict]) -> list[dict]:
+    league_id = int(league['id'])
+    with _DATA_CACHE_LOCK:
+        cached_badges = _DATA_CACHE.get('player_league_badges')
+        rows = copy.deepcopy(cached_badges) if cached_badges is not None else None
+    if rows is None:
+        try:
+            rows = _rest_select(
+                LEAGUE_BADGES_TABLE_NAME,
+                select='id,player_id,league_id,badge_code,awarded_at,awarded_match_id',
+                filters=[('league_id', 'eq', league_id)],
+            )
+        except Exception as exc:
+            if _is_missing_league_badges_table_error(exc):
+                return []
+            raise
+
+    rows = [row for row in rows if _coerce_positive_int(row.get('league_id')) == league_id
+            and _normalize_league_badge_code(row.get('badge_code')) in _league_badge_codes_for_kind(LEAGUE_BADGE_KIND_CHAMPION)]
+    rows.sort(key=lambda row: (_normalize_text(row.get('awarded_at')), int(row.get('id') or 0)), reverse=True)
+    players = _fetch_players_by_ids_cached([int(row['player_id']) for row in rows])
+    cards_by_id = {int(player['id']): player for player in player_cards}
+    champions_by_race = {}
+    for row in rows:
+        badge = _build_league_badge_display(badge_code=row['badge_code'], league=league, row=row)
+        player_id = int(row['player_id'])
+        player = cards_by_id.get(player_id) or _prepare_league_player_card(players.get(player_id))
+        if not badge or not player or badge['race'] in champions_by_race:
+            continue
+        # The winning faction comes from the permanent award, even if a player
+        # changes their primary race or ELO in a later season.
+        player = dict(player, priority_race=badge['race'], priority_race_slug=badge['race_slug'])
+        champions_by_race[badge['race']] = {'race': badge['race'], 'player': player, 'badge': badge}
+    return [champions_by_race[race] for race in LEAGUE_HERO_RACES if race in champions_by_race]
+
+
 def _build_league_results_summary(league: dict) -> dict:
     league_id = int(league['id'])
     match_rows = [
@@ -2493,6 +2542,13 @@ def _build_league_results_summary(league: dict) -> dict:
             'badge': _build_league_race_badge(league=league, race=race_name, kind=badge_kind) if leader else None,
         })
 
+    champions = []
+    if league.get('ends_at') and not is_current_league:
+        champions = _fetch_awarded_league_champions(league, prepared_players)
+        champions_by_race = {entry['race']: entry for entry in champions}
+        race_leaders = [champions_by_race.get(race, {'race': race, 'player': None, 'badge': None})
+                        for race in LEAGUE_HERO_RACES]
+
     return {
         'league': league,
         'matches_count': len(match_rows),
@@ -2500,6 +2556,7 @@ def _build_league_results_summary(league: dict) -> dict:
         'best_player': best_player,
         'most_active_player': most_active_player,
         'race_leaders': race_leaders,
+        'champions': champions,
         'standings': standings[:10],
         'points_rules': LEAGUE_POINTS_RULES_TEXT,
         'badge_kind': badge_kind,
@@ -3291,6 +3348,17 @@ def warmup_application_cache(*, force_refresh: bool = False) -> dict[str, Any]:
     return result
 
 
+def ensure_application_cache_ready() -> None:
+    """Check freshness without copying every table for a cached page response."""
+    with _DATA_CACHE_LOCK:
+        has_data = _cache_has_core_data()
+        fresh = _cache_is_fresh()
+    if not has_data:
+        warmup_application_cache()
+    elif not fresh:
+        schedule_application_cache_refresh('statistics')
+
+
 def _cache_snapshot(*, force_refresh: bool = False) -> dict[str, Any]:
     return warmup_application_cache(force_refresh=force_refresh)
 
@@ -3864,7 +3932,7 @@ def _build_submit_rating_context(player: dict, race: str, *, ranked_match: bool)
             'race': clean_race,
             'uses_race_rating': True,
             'old_elo': int(race_rating.get('current_elo') or 1000),
-            'ranked_matches_count': int(race_rating.get('matches_count') or 0),
+            'ranked_matches_count': _count_player_global_ranked_matches_before_submit(player, race=clean_race),
             'matches_count': int(race_rating.get('matches_count') or 0),
             'wins': int(race_rating.get('wins') or 0),
             'losses': int(race_rating.get('losses') or 0),
@@ -4957,6 +5025,8 @@ def _fetch_player_profile_uncached(player_id: int, recent_matches_limit: int = 2
     matches_by_id = {int(match['id']): match for match in matches}
     rating_chart_rows = []
     for history_row in history_rows:
+        if int(history_row['match_id']) <= int(player_row.get('rating_reset_after_match_id') or 0):
+            continue
         match = matches_by_id.get(int(history_row['match_id']))
         if not match:
             continue
@@ -5460,6 +5530,7 @@ def _enforce_tts_player_submit_cooldown(
     )
 
 
+@rating_write_locked
 def submit_tts_match_result(
     *,
     winner_name: str,
@@ -5513,6 +5584,7 @@ def submit_tts_match_result(
         )
 
 
+@rating_write_locked
 def submit_match_result(
     *,
     winner_name: str,
@@ -6136,6 +6208,7 @@ def _replace_account_player_aliases(*, account_id: int, player_id: int, aliases:
         raise _user_profile_storage_error(exc) from None
 
 
+@rating_write_locked
 def update_user_profile_settings(
     *,
     account_id: int,
@@ -6276,6 +6349,7 @@ def fetch_player_admin(player_id: int) -> dict | None:
     return player
 
 
+@rating_write_locked
 def update_player_admin(
     *,
     player_id: int,
@@ -6418,9 +6492,12 @@ def _apply_rebuild_rating_result(
         _apply_rebuild_record_result(state, result, played_at)
 
 
+@rating_write_locked
 def _rebuild_ratings_and_player_stats() -> None:
     players = _fetch_all_players_raw(force_refresh=True)
     matches = _fetch_all_matches_raw(force_refresh=True)
+    # Read the durable log BEFORE any deletes. A failed read must stop the rebuild.
+    resets = _rest_fetch_all('player_rating_resets', order='after_match_id.asc,id.asc')
 
     _rest_delete('rating_history', filters=[('id', 'gt', 0)])
     race_ratings_table_available = True
@@ -6445,10 +6522,27 @@ def _rebuild_ratings_and_player_stats() -> None:
     rating_rows = []
     touched_players: set[int] = set()
 
-    matches.sort(key=lambda row: (_parse_datetime(row.get('played_at')) or datetime.min, int(row['id'])))
+    resets.sort(key=lambda row: (int(row['after_match_id']), int(row['id'])))
+    boundaries = sorted({int(row['after_match_id']) for row in resets})
+    # Date edits/backdated submissions cannot move a match across a reset boundary.
+    matches.sort(key=lambda row: (bisect_left(boundaries, int(row['id'])),
+                                 _parse_datetime(row.get('played_at')) or datetime.min, int(row['id'])))
+    pending_resets = iter(resets)
+    next_reset = next(pending_resets, None)
+
+    def apply_reset(event):
+        target = int(event['player_id'])
+        states = [player_state.setdefault(target, _new_rebuild_rating_state())]
+        states.extend(state for (pid, _), state in race_rating_state.items() if pid == target)
+        for state in states:
+            state['elo'] = 1000
+            state['ranked_matches_count'] = 0
 
     for match in matches:
         match_id = int(match['id'])
+        while next_reset is not None and int(next_reset['after_match_id']) < match_id:
+            apply_reset(next_reset)
+            next_reset = next(pending_resets, None)
         player1_id = int(match['player1_id'])
         player2_id = int(match['player2_id'])
         played_at = match.get('played_at')
@@ -6629,6 +6723,10 @@ def _rebuild_ratings_and_player_stats() -> None:
         touched_players.add(winner_id)
         touched_players.add(loser_id)
 
+    while next_reset is not None:
+        apply_reset(next_reset)
+        next_reset = next(pending_resets, None)
+
     if rating_rows:
         _rest_insert('rating_history', rating_rows)
 
@@ -6679,6 +6777,7 @@ def _rebuild_ratings_and_player_stats() -> None:
     refresh_application_cache_after_write('rebuild_ratings')
 
 
+@rating_write_locked
 def update_match_admin(
     *,
     match_id: int,
@@ -6803,6 +6902,8 @@ def update_match_admin(
         raise ValueError('Match not found after update.')
     return updated
 
+
+@rating_write_locked
 def delete_match_admin(match_id: int) -> None:
     existing = _rest_select('matches', filters=[('id', 'eq', match_id)], single=True)
     if not existing:
@@ -6813,6 +6914,7 @@ def delete_match_admin(match_id: int) -> None:
     _rebuild_ratings_and_player_stats()
 
 
+@rating_write_locked
 def rebuild_ratings_admin() -> dict:
     _rebuild_ratings_and_player_stats()
     snapshot = _cache_snapshot(force_refresh=False)
@@ -6821,3 +6923,12 @@ def rebuild_ratings_admin() -> dict:
         'matches_count': len(snapshot.get('matches') or []),
         'rating_history_count': len(snapshot.get('rating_history') or []),
     }
+
+
+@rating_write_locked
+def reset_user_player_ratings(*, account_id: int, request_id: str) -> None:
+    """The RPC validates ownership and saves the event + all ELO values atomically."""
+    _supabase_request('POST', '/rest/v1/rpc/reset_player_ratings', payload={
+        'p_account_id': int(account_id), 'p_request_id': request_id,
+    }, require_service_role=True)
+    refresh_application_cache_after_write('reset_player_ratings')

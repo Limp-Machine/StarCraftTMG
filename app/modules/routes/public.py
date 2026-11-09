@@ -12,14 +12,38 @@ from app.database import (
     fetch_player_profile,
     ping_database,
 )
-from app.modules.config import APP_DISPLAY_VERSION, SUPPORTER_WEBHOOK_BUILD
+from app.modules.config import APP_DISPLAY_VERSION, SUPPORTER_WEBHOOK_BUILD, GAME_TYPE_OPTIONS
 from app.modules.context import base_context
 from app.modules.forms import _render_submit_page
 from app.modules.payloads import _parse_leaderboard_filters
 from app.modules.roster import _build_beta_roster_pdf_url, _clean_roster_id
 from app.modules.visual_backgrounds import resolve_player_visual_background
+from app.modules.statistics import fetch_faction_statistics, parse_statistics_filters
 
 bp = Blueprint('public', __name__)
+
+
+@bp.route('/statistics')
+def statistics_page():
+    context = base_context('Faction Statistics – TMG Stats', 'statistics',
+                           meta_description='StarCraft TMG faction win rates and TvP, TvZ, PvZ matchups.',
+                           canonical_path='/statistics',
+                           meta_robots='noindex,follow' if request.args else 'index,follow')
+    status = 200
+    error = None
+    stats = None
+    filters = parse_statistics_filters({})
+    try:
+        filters = parse_statistics_filters(request.args)
+        stats = fetch_faction_statistics(filters)
+    except ValueError as exc:
+        error, status = str(exc), 400
+    except Exception:
+        from flask import current_app
+        current_app.logger.exception('Could not load faction statistics')
+        error, status = 'Statistics are temporarily unavailable. Please try again shortly.', 503
+    context.update(stats=stats, filters=filters, statistics_error=error, game_type_options=GAME_TYPE_OPTIONS)
+    return render_template('statistics.html', **context), status
 
 @bp.route('/')
 def home():
