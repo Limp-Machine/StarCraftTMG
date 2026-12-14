@@ -140,16 +140,6 @@ DISCORD_REDIRECT_URI=https://tmg-stats.org/auth/discord/callback
 
 Add the Google redirect URI in Google Cloud Console and the Discord redirect URI in the Discord Developer Portal. After login, users open `/account`, link their Google account to a player, then manage flag, nickname color, Discord profile, public aliases, offrace ELO, and ladder visibility.
 
-## Firebase app auth
-
-The site can authenticate against Firebase Auth and read roles from Firestore `users/{firebase_uid}` documents.
-When Firebase env is complete, `/login` expects email/password and creates a normal site session for users whose Firestore `role` is in `FIREBASE_LOGIN_ROLES`.
-Admin tools still require a role from `ADMIN_ALLOWED_ROLES`.
-The login page uses Firebase Auth in the browser and then sends the Firebase ID token to Flask, where the role is checked again before the session cookie is created.
-If Firebase env is not set at all, the legacy `ADMIN_USERNAME` / `ADMIN_PASSWORD` login remains active for local use.
-
-Do not package `app/.cache` or `__pycache__`; those files can make hosting serve stale data from an old snapshot.
-
 ## Screenshots
 
 ### Home before archive mode
