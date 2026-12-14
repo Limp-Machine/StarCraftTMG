@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 
-from flask import Blueprint, abort, jsonify, make_response, redirect, render_template, request
+from flask import Blueprint, abort, current_app, jsonify, make_response, redirect, render_template, request
 
 from app.database import (
     check_supporter_storage_access,
@@ -47,10 +47,12 @@ def statistics_page():
 
 @bp.route('/')
 def home():
+    archived = current_app.config['ARCHIVE_MODE']
     context = base_context(
-        'TMG Stats – StarCraft TMG Community Ratings',
+        'TMG Stats – Community Archive' if archived else 'TMG Stats – StarCraft TMG Community Ratings',
         'home',
-        meta_description='TMG Stats is the ELO rating site for the StarCraft TMG community with player profiles, match reports and rankings.',
+        meta_description=('Thank you for playing! Explore the final statistics, game reports and community ratings from TMG Stats.'
+                          if archived else 'TMG Stats is the ELO rating site for the StarCraft TMG community with player profiles, match reports and rankings.'),
         canonical_path='/',
     )
     return render_template('home.html', **context)

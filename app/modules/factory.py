@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from flask import Flask, request
+from flask import Flask, jsonify, redirect, render_template, request
 
 from app.database import sync_application_cache_from_shared_snapshot
 from .cache import warmup_cache_on_startup
 from .config import (
     APP_DISPLAY_VERSION,
+    ARCHIVE_MODE,
     ASSET_VERSION,
     AUTH_RATE_LIMIT_PER_TEN_MINUTES,
     BASE_DIR,
@@ -30,6 +31,21 @@ def create_app() -> Flask:
     )
     app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 31536000
     app.config['MAX_CONTENT_LENGTH'] = 64 * 1024
+    app.config['ARCHIVE_MODE'] = ARCHIVE_MODE
+
+    @app.before_request
+    def close_archived_match_submissions():
+        if not app.config['ARCHIVE_MODE']:
+            return None
+        if request.path == '/api/tts/submit-match' and request.method == 'POST':
+            return jsonify(ok=False, message='TMG Stats is now an archive. Match submissions are closed.'), 410
+        if request.path == '/submit':
+            if request.method in {'GET', 'HEAD'}:
+                return redirect('/#project-update')
+            if request.method == 'POST':
+                from .context import base_context
+                context = base_context('Match submissions closed – TMG Stats', 'home', meta_robots='noindex,follow')
+                return render_template('home.html', **context), 410
 
     @app.before_request
     def sync_shared_application_cache() -> None:
@@ -79,7 +95,8 @@ def create_app() -> Flask:
 
     @app.context_processor
     def inject_asset_version() -> dict:
-        return {'app_display_version': APP_DISPLAY_VERSION, 'asset_version': ASSET_VERSION}
+        return {'app_display_version': APP_DISPLAY_VERSION, 'asset_version': ASSET_VERSION,
+                'archive_mode': app.config['ARCHIVE_MODE']}
 
     @app.after_request
     def apply_fast_page_headers(response):

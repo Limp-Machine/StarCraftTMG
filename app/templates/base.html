@@ -30,7 +30,7 @@
 
         <div class="container header-inner">
             <a class="brand-block" href="/">
-                <img class="brand-logo" src="{{ url_for('static', filename='Race/logo.png', v=asset_version) }}" alt="Archon Studio logo" width="96" height="64" decoding="async">
+                {% if not archive_mode %}<img class="brand-logo" src="{{ url_for('static', filename='Race/logo.png', v=asset_version) }}" alt="StarCraft logo" width="96" height="64" decoding="async">{% endif %}
     <div class="brand-meta">
         <span class="brand-title">TMG Stats</span>
         <span class="brand-version">Version {{ app_display_version }}</span>
@@ -40,7 +40,11 @@
             <nav class="nav">
                 <a class="{% if active_page == 'home' %}is-active{% endif %}" href="/">Home</a>
                 <a class="{% if active_page == 'leaderboard' %}is-active{% endif %}" href="/leaderboard">Ratings</a>
+                {% if archive_mode %}
+                <span class="nav-disabled" aria-disabled="true" title="Match submissions are closed">Submit Match</span>
+                {% else %}
                 <a class="{% if active_page == 'submit' %}is-active{% endif %}" href="/submit">Submit Match</a>
+                {% endif %}
                 <a class="{% if active_page == 'reports' %}is-active{% endif %}" href="/reports">Game Reports</a>
                 <a class="{% if active_page == 'leagues' %}is-active{% endif %}" href="/leagues">Leagues</a>
                 <a class="{% if active_page == 'statistics' %}is-active{% endif %}" href="/statistics">Statistics</a>

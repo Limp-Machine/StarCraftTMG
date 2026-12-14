@@ -7,16 +7,34 @@
             <span class="eyebrow">Unofficial fan project</span>
             <h1>TMG Stats</h1>
             <p class="lead">
-                Fan-made rating site for StarCraft<sup>®</sup> TMG.
+                {% if archive_mode %}Community ratings and match archive for StarCraft<sup>®</sup> TMG.
+                {% else %}Fan-made rating site for StarCraft<sup>®</sup> TMG.{% endif %}
             </p>
 
             <div class="hero-actions home-main-actions">
+                {% if archive_mode %}
+                <button class="button button-primary" type="button" disabled title="Match submissions are closed">Submit Game Report</button>
+                {% else %}
                 <a class="button button-primary" href="/submit">Submit Game Report</a>
+                {% endif %}
                 <a class="button button-secondary" href="/reports">Open Game Reports</a>
                 <a class="button button-secondary" href="/leaderboard">Open Ratings</a>
             </div>
         </div>
 
+        {% if archive_mode %}
+        <div class="panel home-guidelines-card" id="project-update">
+            <span class="eyebrow">A new chapter</span>
+            <h2>Thank you for playing!</h2>
+            <p class="lead">
+                Archon Studio has launched its official rating system for StarCraft TMG, so our community rating system has served its purpose. Match submissions on TMG Stats are now closed.
+            </p>
+            <p class="lead">
+                Thank you to everyone who played and reported their games. Your participation made this project useful, and it meant a lot to me to see you using a system I built. Thank you for being part of it!
+            </p>
+            <p class="home-muted-line">Our game reports, ratings and statistics remain here to look back on.</p>
+        </div>
+        {% else %}
         <div class="panel home-guidelines-card">
             <span class="eyebrow">Ranked Games</span>
             <h2 style="margin-bottom: 12px;">Ranked game guidelines</h2>
@@ -24,9 +42,11 @@
                 There is no separate strict ruleset for ranked games at the moment. The main idea is simple &ndash; respect your opponent and play as fairly as you would in a regular friendly game.
             </p>
         </div>
+        {% endif %}
     </div>
 </section>
 
+{% if not archive_mode %}
 <section class="section home-section-tight">
     <div class="container">
         <div class="panel">
@@ -110,6 +130,8 @@
     </div>
 </section>
 
+{% endif %}
+
 <section class="section">
     <div class="container two-col home-two-col">
         <div class="panel">
@@ -131,6 +153,18 @@
         </div>
     </div>
 </section>
+{% if archive_mode %}
+<section class="section home-final-statistics">
+    <div class="container">
+        <h2>Final statistics</h2>
+        <a href="{{ url_for('static', filename='final-statistics-2026-12-14.png', v=asset_version) }}" target="_blank" rel="noopener" aria-label="View final statistics at full size">
+        <img class="home-statistics-snapshot" src="{{ url_for('static', filename='final-statistics-2026-12-14.png', v=asset_version) }}"
+             alt="Final statistics, 14 December 2026. All matches, observed results; win rates exclude draws. TvP: 149 matches, Terran 43.0%, Protoss 57.0%, 61 Terran wins, 7 draws, 81 Protoss wins. TvZ: 69 matches, Terran 44.6%, Zerg 55.4%, 29 Terran wins, 4 draws, 36 Zerg wins. PvZ: 126 matches, Protoss 50.8%, Zerg 49.2%, 63 Protoss wins, 2 draws, 61 Zerg wins."
+             width="1106" height="254" loading="lazy" decoding="async">
+        </a>
+    </div>
+</section>
+{% endif %}
 <footer class="site-footer">
     <div class="container">
         <p class="legal-note">

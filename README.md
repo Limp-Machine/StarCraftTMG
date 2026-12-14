@@ -1,22 +1,47 @@
-## TMG Stats
+# TMG Stats
 
-A web application for tracking matches and displaying an ELO rating system for StarCraft TMG.
+A community match archive and ELO rating project for StarCraft TMG, built with Flask.
 
-About the Project
+With Archon Studio's official rating system available, TMG Stats has moved to archive
+mode. Thank you to everyone who played and reported their games — your participation
+made this project worthwhile.
+
+[Visit TMG Stats](https://tmg-stats.org)
+
+## Archive mode
+
+Archive mode is enabled by default. Home shows the closing announcement and a static
+snapshot of the observed TvP, TvZ and PvZ cards from `/statistics` (all matches,
+all leagues and formats, captured on 14 December 2026). Reports and ratings remain available.
+The original Home sections and submission forms are retained in the code.
+Public web and TTS match submissions are blocked before any match write.
+
+The switch lives only in the source code, in [`app/modules/config.py`](app/modules/config.py):
+
+```python
+ARCHIVE_MODE = True
+```
+
+There is no switch in the website interface. To restore the original Home, header
+logo and public match submissions, change this constant to `False` and restart the app.
+The final statistics image is `app/static/final-statistics-2026-12-14.png`.
+
+## About the project
 
 TMG Stats is a website for:
 
-- submitting match results
+- browsing the preserved match results
 - viewing the global player leaderboard
 - viewing the list of played matches
 - viewing player profiles
 - administratively editing players and matches
 
-The project is designed for local use first, with later deployment to a server.
+The original reporting workflow is preserved in the code and can be re-enabled with
+the archive-mode constant above. Existing reports, ratings and player profiles remain accessible.
 
 ## Main Features
 - ELO rating for 1v1 matches
-- automatic player creation on first match submission
+- automatic player creation on first match submission when archive mode is disabled
 - race selection for both players
 - automatic determination of a player’s primary race based on the number of matches played
 - leaderboard table
@@ -31,8 +56,6 @@ The project is designed for local use first, with later deployment to a server.
 - optional Bayesian faction estimates that track player strength over time and show uncertainty
 
 Before deploying rating resets, apply `Tools/add_player_rating_resets.sql`.
-See `RATING_RESETS_SETUP_RU.md` for setup, reset semantics and verification.
-See `STATISTICS_METHOD_RU.md` for the skill-adjusted statistics model, assumptions and sources.
 
 ## Supabase cache webhook
 
@@ -78,8 +101,6 @@ These in-process limits protect against accidental bursts and basic abuse. Put C
 ## Stripe project support
 
 The site exposes `/support` with one-time EUR support options and redirects payment details to Stripe Checkout.
-
-For the complete Stripe, Supabase, cPanel, and test-payment setup in Russian, see `STRIPE_SUPPORT_SETUP_RU.md`.
 
 Required server env:
 
@@ -129,7 +150,26 @@ If Firebase env is not set at all, the legacy `ADMIN_USERNAME` / `ADMIN_PASSWORD
 
 Do not package `app/.cache` or `__pycache__`; those files can make hosting serve stale data from an old snapshot.
 
-<img width="1890" height="899" alt="image" src="https://github.com/user-attachments/assets/78898ff6-da24-4a75-ba3b-ca46fd9c3080" />
-<img width="1910" height="905" alt="image" src="https://github.com/user-attachments/assets/17677d81-82aa-4501-bbc7-b10a391eb32b" />
-<img width="1798" height="819" alt="image" src="https://github.com/user-attachments/assets/31e56c0e-ccd9-4d3b-b051-bfc93045dde5" />
+## Screenshots
+
+### Home before archive mode
+
+The original Home layout is retained in the code. Archive mode replaces its ranked
+guidelines and news with a closing announcement and final statistics.
+
+![Original Home with ranked game guidelines](docs/screenshots/home-before-archive.png)
+
+### Player profile
+
+![Player profile with a custom banner, match statistics and ELO history](docs/screenshots/player-profile.png)
+
+### Game reports
+
+![Game report archive with season filters, results, scores and missions](docs/screenshots/game-reports.png)
+
+### Final statistics
+
+Observed TvP, TvZ and PvZ results captured on 14 December 2026. Win rates exclude draws.
+
+![Final faction matchup statistics](app/static/final-statistics-2026-12-14.png)
 
